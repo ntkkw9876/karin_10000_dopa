@@ -683,6 +683,51 @@
         body.reach .reach-veil { animation: none; opacity: .6; }
         .ball.lv4, .ball.pop, .trust-row.hot b, .bolt { animation: none !important; }
       }
+
+      /* ================= DOPA MAX ================= */
+      .gauges { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+      .trust-row { grid-column: 1 / -1; }
+      body.arrived #gauge { grid-column: 1 / -1; }
+      .gauge .g-label { min-width: 3.3em; font-size: 10.5px; }
+      .gauge .g-combo { min-width: 3.8em; font-size: 10.5px; }
+      #brainFill { background: linear-gradient(90deg,#ff3d5e,#ff8ac2,#ffe066); }
+      #fateFill { background: linear-gradient(90deg,#6ec6f5,#b18cff,#ff5f8f); }
+      #choFill { background: linear-gradient(90deg,#7ed492,#ffe066,#ffb84d); }
+      #tapCombo { margin-left: .8em; color: #ffe066; font-weight: 900; letter-spacing: .06em;
+        text-shadow: 1px 1px 0 #8f2c47, 0 0 10px rgba(255,224,102,.9); }
+      #tapCombo .rank { color: #fff; background: linear-gradient(90deg,#ff5f8f,#ffb84d);
+        padding: 0 .45em; margin-left: .4em; border: 2px solid rgba(255,255,255,.8); }
+      .rainbow-veil { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .55;
+        background: linear-gradient(115deg, rgba(255,95,143,.20), rgba(255,224,102,.15),
+          rgba(126,212,146,.15), rgba(110,198,245,.20), rgba(177,140,255,.20), rgba(255,95,143,.20));
+        background-size: 300% 300%;
+        animation: rainbowSlide 7s linear infinite, veilBreathe 3.4s ease-in-out infinite alternate; }
+      @keyframes veilBreathe { from { opacity: .4; } to { opacity: .85; } }
+      .rays-frame { opacity: .14; }
+      body.fever .rays-frame { opacity: .42; }
+      body.awakened .rays-frame, body.reach .rays-frame { opacity: .68; }
+      .lamp { width: 11px; height: 11px; }
+      .tap-glow { position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+        background: radial-gradient(circle at 50% 55%, rgba(255,240,170,.85), rgba(255,214,80,.35) 45%, rgba(255,214,80,0) 72%);
+        transition: opacity .38s ease-out; }
+      .frame.tap-shake { animation: tapShake .16s steps(4) both; }
+      @keyframes tapShake {
+        0%{transform:translate(0,0)} 30%{transform:translate(-2px,1px)}
+        60%{transform:translate(2px,-1px)} 100%{transform:translate(0,0)} }
+      .tap-particle { position: fixed; z-index: 19; pointer-events: none; }
+      .cutin-text { font-size: clamp(54px, 14.5vw, 118px); }
+      .gold-veil { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+        background: radial-gradient(circle at 50% 45%, rgba(255,243,176,.95), rgba(255,214,80,.55) 55%, rgba(217,164,65,.25) 100%);
+        transition: opacity 1s ease; }
+      .roulette.golden .gold-veil { opacity: .5; }
+      .roulette.golden-max .gold-veil { opacity: .82; }
+      .push-count { margin: 0 0 10px; min-height: 1.4em; font-size: clamp(17px,5vw,23px);
+        font-weight: 900; letter-spacing: .1em; color: #fff; text-align: center;
+        text-shadow: 2px 2px 0 rgba(143,44,71,.95), 0 0 16px rgba(255,224,102,.95); }
+      @media (prefers-reduced-motion: reduce) {
+        .rainbow-veil, .frame.tap-shake { animation: none !important; }
+        .tap-glow, .tap-particle { display: none; }
+      }
     </style>
   </head>
   <body>
@@ -691,7 +736,9 @@
 
     <div class="frame" id="frame">
       <canvas id="scene" aria-label="小さなカッパが青空の下、四季の中を猛スピードで駆け抜けるドット絵"></canvas>
+      <div class="rainbow-veil" aria-hidden="true"></div>
       <div class="rays-frame" aria-hidden="true"></div>
+      <div class="tap-glow" id="tapGlow" aria-hidden="true"></div>
       <div class="sparkles" id="sparkles" aria-hidden="true"></div>
       <div class="reach-veil" aria-hidden="true"></div>
       <div class="bolts" id="bolts" aria-hidden="true"></div>
@@ -699,21 +746,36 @@
       <div class="lights" id="lights" aria-hidden="true"></div>
       <div class="gauges" aria-hidden="true">
         <div class="gauge" id="gauge">
-          <span class="g-label" id="gaugeLabel">ドパゲージ</span>
+          <span class="g-label" id="gaugeLabel">ドパ</span>
           <span class="g-track"><span class="g-fill" id="gaugeFill"></span></span>
           <span class="g-combo" id="combo">0コンボ</span>
         </div>
+        <div class="gauge extra">
+          <span class="g-label">脳汁</span>
+          <span class="g-track"><span class="g-fill" id="brainFill"></span></span>
+          <span class="g-combo" id="brainPct">0%</span>
+        </div>
         <div class="gauge extra" id="awakenGauge">
-          <span class="g-label" id="awakenLabel">覚醒ゲージ</span>
+          <span class="g-label" id="awakenLabel">覚醒</span>
           <span class="g-track"><span class="g-fill" id="awakenFill"></span></span>
           <span class="g-combo" id="awakenPct">0%</span>
+        </div>
+        <div class="gauge extra">
+          <span class="g-label">運命</span>
+          <span class="g-track"><span class="g-fill" id="fateFill"></span></span>
+          <span class="g-combo" id="fatePct">42%</span>
         </div>
         <div class="gauge extra">
           <span class="g-label">期待度</span>
           <span class="g-track"><span class="g-fill" id="expectFill"></span></span>
           <span class="g-combo" id="expectPct">8%</span>
         </div>
-        <div class="trust-row" id="trustRow">信頼度：<b id="trustText">通常</b></div>
+        <div class="gauge extra">
+          <span class="g-label">2兆日</span>
+          <span class="g-track"><span class="g-fill" id="choFill"></span></span>
+          <span class="g-combo" id="choPct">0%</span>
+        </div>
+        <div class="trust-row" id="trustRow">信頼度：<b id="trustText">通常</b><span id="tapCombo"></span></div>
       </div>
 
       <div class="hud">
@@ -722,7 +784,7 @@
       </div>
 
       <button class="again" id="againBtn" type="button">もう一度</button>
-      <p class="hint">タップ連打で覚醒！</p>
+      <p class="hint">タップ連打で覚醒＆昇格！</p>
       <div class="hold" aria-hidden="true">
         <span class="hold-label">保留</span>
         <span class="ball lv0"></span><span class="ball lv0"></span><span class="ball lv0"></span><span class="ball lv0"></span>
@@ -753,8 +815,10 @@
 
     <!-- roulette -->
     <div class="roulette" id="roulette" role="dialog" aria-label="ご褒美ルーレット">
+      <div class="gold-veil" aria-hidden="true"></div>
       <p class="roulette-title">ご褒美ルーレット</p>
       <p class="tease" id="tease">激アツ！？　何が出るかな</p>
+      <p class="push-count" id="pushCount"></p>
       <div class="wheel-wrap">
         <div class="wheel-glow"></div>
         <div class="wheel" id="wheel"></div>
@@ -833,6 +897,15 @@
         var lightsEl = document.getElementById('lights');
         var ballEls = document.querySelectorAll('.ball');
         var kakuteiEl = document.getElementById('kakutei');
+        var brainFill = document.getElementById('brainFill');
+        var brainPct = document.getElementById('brainPct');
+        var fateFill = document.getElementById('fateFill');
+        var fatePct = document.getElementById('fatePct');
+        var choFill = document.getElementById('choFill');
+        var choPct = document.getElementById('choPct');
+        var tapComboEl = document.getElementById('tapCombo');
+        var tapGlowEl = document.getElementById('tapGlow');
+        var pushCountEl = document.getElementById('pushCount');
         var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         /* ================= pixel canvas ================= */
@@ -980,7 +1053,8 @@
           '....ggg....ggg......',
           '....ggg....ggg......'
         ];
-        function makeSprite(map) {
+        function makeSprite(map, palOverride) {
+          var palUse = palOverride || PAL;
           var c = document.createElement('canvas');
           c.width = map[0].length; c.height = map.length;
           var g = c.getContext('2d');
@@ -991,7 +1065,7 @@
               // soft shading on the lower/right edge of the green body
               if (ch === 'G' && (x + 1 >= map[y].length || map[y][x + 1] === '.' ||
                   y + 1 >= map.length || map[y + 1][x] === '.')) ch = 'g';
-              g.fillStyle = PAL[ch];
+              g.fillStyle = palUse[ch];
               g.fillRect(x, y, 1, 1);
             }
           }
@@ -1001,6 +1075,12 @@
         var sprSideB = makeSprite(SIDE_B);
         var sprFront = makeSprite(FRONT);
         var sprFrontWave = makeSprite(FRONT_WAVE);
+        var GOLD_PAL = { G: '#f2c94c', g: '#d9a441', a: '#e8b93e', L: '#ffe9a8',
+                         Y: '#fff3b0', W: '#fffaf0', K: '#5e4410' };
+        var sprGoldSideA = makeSprite(SIDE_A, GOLD_PAL);
+        var sprGoldSideB = makeSprite(SIDE_B, GOLD_PAL);
+        var sprGoldFront = makeSprite(FRONT, GOLD_PAL);
+        var sprGoldWave = makeSprite(FRONT_WAVE, GOLD_PAL);
 
         /* tiny 3x5 pixel digits for signposts and the flag */
         var DIGITS = {
@@ -1132,7 +1212,7 @@
         }
 
         var particles = [];
-        for (var pi = 0; pi < 26; pi++) {
+        for (var pi = 0; pi < 48; pi++) {
           particles.push({
             x: Math.random() * W, y: Math.random() * 160,
             vy: 2.5 + Math.random() * 3.5, ph: Math.random() * 6.28,
@@ -1176,7 +1256,7 @@
         /* ================= dopa helpers ================= */
         (function makeSparkles() {
           var glyphs = ['✦', '✧', '★', '✦', '✧'];
-          for (var i = 0; i < 42; i++) {
+          for (var i = 0; i < 72; i++) {
             var sp = document.createElement('span');
             sp.textContent = glyphs[i % glyphs.length];
             sp.style.left = (Math.random() * 96) + '%';
@@ -1229,15 +1309,32 @@
         var holdLevels = [-1, -1, -1, -1];
         var cutinTimer = 0, slotFlip = 0, slotTimers = [];
         var nextBoltAt = 0;
+        var tapTotal = 0, bestStreak = 0, rankIdx = -1;
+        var brainVal = 0, fateVal = 42, choVal = 0, extraAcc = 0;
+        var abnormal = null;
+        var pushCount = 0, promoting = false, spinCutins = {};
+        var cutinQueue = [], cutinActive = false;
+        var RANKS = [[0,'C'],[5,'B'],[10,'A'],[15,'S'],[22,'SS'],[30,'SSS'],[40,'神']];
 
-        function showCutin(text, cls, dur) {
-          cutinText.textContent = text;
-          cutinEl.className = 'cutin show' + (cls ? ' ' + cls : '');
+        function showCutin(text, cls, dur, urgent) {
+          var item = { text: text, cls: cls || '', dur: dur || 1100 };
+          if (urgent) cutinQueue.unshift(item);
+          else { if (cutinQueue.length >= 3) return; cutinQueue.push(item); }
+          if (!cutinActive) nextCutin();
+        }
+        function nextCutin() {
+          var item = cutinQueue.shift();
+          if (!item) { cutinActive = false; cutinEl.className = 'cutin'; return; }
+          cutinActive = true;
+          cutinText.textContent = item.text;
+          cutinText.style.fontSize = item.text.length >= 6
+            ? 'clamp(32px,' + (88 / item.text.length).toFixed(1) + 'vw,96px)' : '';
+          cutinEl.className = 'cutin show' + (item.cls ? ' ' + item.cls : '');
           cutinText.style.animation = 'none';
           void cutinText.offsetWidth;
           cutinText.style.animation = '';
           clearTimeout(cutinTimer);
-          cutinTimer = setTimeout(function () { cutinEl.className = 'cutin'; }, dur || 1200);
+          cutinTimer = setTimeout(nextCutin, item.dur);
         }
         function showSlot777() {
           slotTimers.forEach(clearTimeout); slotTimers = [];
@@ -1267,12 +1364,65 @@
           awakenFill.style.width = awaken.toFixed(0) + '%';
           awakenPct.textContent = Math.round(awaken) + '%';
         }
-        function tapAwaken() {
+        function spawnTapBurst(x, y, count) {
+          if (reduced || !document.body.animate) return;
+          for (var i = 0; i < count; i++) {
+            var el = document.createElement('span');
+            el.className = 'tap-particle';
+            var size = 6 + Math.random() * 10;
+            el.style.width = size + 'px';
+            el.style.height = size + 'px';
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            el.style.background = WORD_COLORS[Math.floor(Math.random() * WORD_COLORS.length)];
+            if (Math.random() > 0.45) el.style.borderRadius = '50%';
+            el.style.boxShadow = '0 0 10px rgba(255,224,102,.9)';
+            document.body.appendChild(el);
+            var ang = Math.random() * Math.PI * 2;
+            var dist = 46 + Math.random() * 110;
+            var dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist - 34;
+            (function (node, ddx, ddy) {
+              var anim = node.animate([
+                { transform: 'translate(-50%,-50%) scale(1) rotate(0deg)', opacity: 1 },
+                { transform: 'translate(calc(-50% + ' + ddx + 'px), calc(-50% + ' + ddy + 'px)) scale(.35) rotate(' +
+                    Math.round((Math.random() - 0.5) * 540) + 'deg)', opacity: 0 }
+              ], { duration: 620 + Math.random() * 420, easing: 'cubic-bezier(.17,.67,.35,1)' });
+              anim.onfinish = function () { if (node.parentNode) node.parentNode.removeChild(node); };
+            })(el, dx, dy);
+          }
+        }
+        function updatePushUI() {
+          if (state === 'spinning') {
+            pushCountEl.textContent = '押せ押せ！　' + pushCount + '連打！！';
+          }
+        }
+        function tapAwaken(e) {
           var now = performance.now();
           if (now - lastTapAt > 1100) tapStreak = 0;
           lastTapAt = now;
-          tapStreak++;
+          tapStreak++; tapTotal++;
+          if (tapStreak > bestStreak) bestStreak = tapStreak;
           if (navigator.vibrate) navigator.vibrate(12);
+          var ri = 0;
+          RANKS.forEach(function (r, i) { if (bestStreak >= r[0]) ri = i; });
+          tapComboEl.innerHTML = tapStreak + '連打！<span class="rank">ランク' + RANKS[ri][1] + '</span>';
+          if (ri > rankIdx) {
+            var firstRank = rankIdx < 0;
+            rankIdx = ri;
+            if (!firstRank && ri >= 1) {
+              showCutin('ランク' + RANKS[ri][1] + '！！', ri >= 4 ? 'rainbow' : '', 850);
+              celebrate(24 + ri * 10);
+              spawnWord('脳汁！！', true);
+            }
+          }
+          if (!reduced) {
+            tapGlowEl.style.opacity = '0.75';
+            setTimeout(function () { tapGlowEl.style.opacity = '0'; }, 60);
+            frame.classList.remove('tap-shake');
+            void frame.offsetWidth;
+            frame.classList.add('tap-shake');
+            if (e) spawnTapBurst(e.clientX, e.clientY, 10 + Math.min(16, tapStreak));
+          }
           var excl = 1 + Math.min(4, Math.floor(tapStreak / 4));
           if (!reduced) {
             var host = roulette.classList.contains('show') ? roulette : dopaWordsEl;
@@ -1280,7 +1430,7 @@
               var w = document.createElement('span');
               w.className = 'dopa-word tap-word';
               w.textContent = '覚醒' + '！'.repeat(excl);
-              var size = Math.min(34 + tapStreak * 6, 88,
+              var size = Math.min(36 + tapStreak * 7, 96,
                 Math.floor(window.innerWidth * 0.92 / (2 + excl)));
               w.style.left = (8 + Math.random() * 34) + '%';
               w.style.top = (30 + Math.random() * 16) + '%';
@@ -1291,13 +1441,24 @@
               setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 1150);
             }
           }
-          if (tapStreak % 3 === 0) doFlash();
-          if (tapStreak % 6 === 0) shakeFrame();
+          if (tapStreak % 4 === 0) doFlash();
+          brainVal = Math.min(130, brainVal + 8);
+          fateVal = Math.min(100, fateVal + 1.6);
+          if (state === 'spinning') {
+            pushCount++;
+            updatePushUI();
+            if (pushCount === 8 || pushCount === 16 || pushCount === 24) {
+              showCutin('昇格チャンス！', 'rainbow', 820, true);
+              spawnWord('昇格チャンス！！', true, roulette);
+              celebrate(30);
+            }
+          }
           if (awakened) {
-            if (tapStreak % 12 === 0) celebrate(20);
+            if (tapStreak % 10 === 0) celebrate(26);
+            updateHold();
             return;
           }
-          awaken = Math.min(100, awaken + 9 + Math.min(tapStreak, 10) * 0.7);
+          awaken = Math.min(100, awaken + 11 + Math.min(tapStreak, 12) * 0.8);
           updateAwakenUI();
           if (state === 'running' && runStart !== null) runStart -= 90;
           if (awaken >= 100) {
@@ -1306,8 +1467,9 @@
             awakenGauge.classList.add('max');
             awakenLabel.textContent = '覚醒MAX!!';
             awakenPct.textContent = 'MAX';
-            showCutin('覚醒！！！', 'rainbow', 1500);
-            doFlash(); shakeFrame(); celebrate(85);
+            showCutin('覚醒！！！', 'rainbow', 1300, true);
+            showCutin('脳汁！！', '', 850);
+            doFlash(); shakeFrame(); celebrate(110);
             spawnWord('脳汁ドバドバ！', true);
             if (state === 'running' && runStart !== null) runStart -= 500;
             if (navigator.vibrate) navigator.vibrate([50, 60, 50, 60, 160]);
@@ -1315,11 +1477,11 @@
           updateHold();
         }
         function updateHold() {
-          var P = frac * 12 + (awakened ? 4 : 0) + awaken / 25;
+          var P = frac * 17 + (awakened ? 6 : 0) + awaken / 16;
           for (var i = 0; i < ballEls.length; i++) {
-            var lv = Math.floor((P - i * 2.2) / 2.2);
+            var lv = Math.floor((P - i * 2.0) / 2.0);
             lv = Math.max(0, Math.min(4, lv));
-            if (!awakened && frac < 0.97) lv = Math.min(lv, 3);
+            if (!awakened && frac < 0.5) lv = Math.min(lv, 3);
             if (lv !== holdLevels[i]) {
               var promoted = holdLevels[i] >= 0 && lv > holdLevels[i];
               holdLevels[i] = lv;
@@ -1328,8 +1490,39 @@
                 if (pop) setTimeout(function () { ball.classList.remove('pop'); }, 460);
               })(ballEls[i], lv, promoted);
               if (promoted && lv >= 2) spawnWord(lv >= 4 ? '保留虹！！' : '保留昇格！', lv >= 3);
+              if (promoted && lv >= 4) showCutin('虹保留！！！', 'rainbow', 850);
+              else if (promoted && lv === 3 && i === 0) showCutin('保留赤！！', 'red', 750);
             }
           }
+        }
+        function updateExtraGauges(dt) {
+          var brainTarget = awakened ? 100 : awaken * 0.85 + tapStreak * 1.5;
+          brainVal += (brainTarget - brainVal) * Math.min(1, dt * 2.2) + (Math.random() - 0.5) * 20 * dt;
+          brainVal = Math.max(0, Math.min(100, brainVal));
+          fateVal += (Math.random() - 0.46) * 26 * dt + ((30 + frac * 55) - fateVal) * dt * 0.35;
+          fateVal = Math.max(0, Math.min(100, fateVal));
+          if (state === 'future' || state === 'ask' || state === 'spinning' || state === 'won') {
+            choVal += (100 - choVal) * Math.min(1, dt * 0.85);
+          } else {
+            choVal = frac * 0.001;
+          }
+          if (!abnormal && Math.random() < dt * 0.10 && state === 'running') {
+            abnormal = { id: ['brain', 'fate', 'cho'][Math.floor(Math.random() * 3)],
+                         text: Math.random() > 0.5 ? '999%' : '∞', until: animT + 1100 };
+          }
+          if (abnormal && animT > abnormal.until) abnormal = null;
+          extraAcc += dt;
+          if (extraAcc < 0.11) return;
+          extraAcc = 0;
+          brainFill.style.width = brainVal.toFixed(0) + '%';
+          brainPct.textContent = abnormal && abnormal.id === 'brain' ? abnormal.text :
+            awakened && Math.floor(animT / 2000) % 2 ? '999%' : Math.round(brainVal) + '%';
+          fateFill.style.width = fateVal.toFixed(0) + '%';
+          fatePct.textContent = abnormal && abnormal.id === 'fate' ? abnormal.text :
+            Math.round(fateVal) + '%';
+          choFill.style.width = Math.max(choVal, frac * 6).toFixed(1) + '%';
+          choPct.textContent = abnormal && abnormal.id === 'cho' ? abnormal.text :
+            choVal < 1 ? choVal.toFixed(4) + '%' : Math.round(choVal) + '%';
         }
         function updateExpect(dt) {
           var target = 8;
@@ -1362,7 +1555,7 @@
         }
         function buildLights() {
           lightsEl.innerHTML = '';
-          var w = frame.clientWidth, h = frame.clientHeight, step = 38;
+          var w = frame.clientWidth, h = frame.clientHeight, step = 32;
           var colors = ['#ff5f8f', '#ffb84d', '#ffe066', '#7ed492', '#6ec6f5', '#b18cff'];
           var pts = [], x, y;
           for (x = step / 2; x < w; x += step) { pts.push([x, 7]); pts.push([x, h - 7]); }
@@ -1711,7 +1904,7 @@
           var sprite = sprSideB;
           if (state === 'running' || state === 'future') {
             // dashing walk: steps get frantic as the speed builds
-            var stepMs = state === 'future' ? 240 : Math.round(380 / (1 + 2.6 * speedNorm));
+            var stepMs = Math.round((state === 'future' ? 240 : 380 / (1 + 2.6 * speedNorm)) / (awakened ? 1.45 : 1));
             var step = Math.floor(animT / stepMs) % 2;
             sprite = step ? sprSideA : sprSideB;
             bob = step ? -(1 + Math.round(speedNorm * 1.6)) : 0;
@@ -1732,12 +1925,35 @@
           var shW = hop < -3 ? 10 : 15;
           // shadow stays centered on the body, not on the wider waving sprite
           ctx.fillRect(kx + 9 - Math.round(shW / 2), feetY + 1, shW, 2);
-          if (!reduced && speedNorm > 0.32 && state === 'running') {
-            // afterimages trailing behind the dash
-            ctx.globalAlpha = 0.13;
-            ctx.drawImage(sprite, kx - 13, ky);
-            ctx.globalAlpha = 0.26;
-            ctx.drawImage(sprite, kx - 7, ky);
+          if (awakened) {
+            // golden awakened kappa with a pulsing aura and orbiting stars
+            sprite = sprite === sprSideA ? sprGoldSideA : sprite === sprSideB ? sprGoldSideB :
+                     sprite === sprFrontWave ? sprGoldWave : sprGoldFront;
+            if (!reduced) {
+              var auraR = 16 + Math.round(Math.sin(animT * 0.008) * 2);
+              ctx.fillStyle = 'rgba(255,214,80,.30)';
+              for (var ay2 = -auraR; ay2 <= auraR; ay2 += 2) {
+                var aw2 = Math.round(Math.sqrt(auraR * auraR - ay2 * ay2));
+                ctx.fillRect(kx + 9 - aw2, ky + 13 + ay2, aw2 * 2, 2);
+              }
+              ctx.fillStyle = '#ffe066';
+              for (var orb = 0; orb < 6; orb++) {
+                var oang = animT * 0.004 + orb * Math.PI / 3;
+                var ox = Math.round(kx + 9 + Math.cos(oang) * 15);
+                var oy = Math.round(ky + 13 + Math.sin(oang) * 13);
+                ctx.fillRect(ox - 1, oy, 3, 1);
+                ctx.fillRect(ox, oy - 1, 1, 3);
+              }
+            }
+          }
+          if (!reduced && (speedNorm > 0.25 || awakened) &&
+              (state === 'running' || state === 'future')) {
+            // afterimages trailing behind the dash, more when awakened
+            var ghosts = awakened ? 4 : 2;
+            for (var gh = ghosts; gh >= 1; gh--) {
+              ctx.globalAlpha = 0.30 / gh;
+              ctx.drawImage(sprite, kx - gh * 6, ky);
+            }
             ctx.globalAlpha = 1;
           }
           if (sway !== 0) {
@@ -1759,6 +1975,7 @@
         /* ================= confetti (pixel squares) ================= */
         var COLORS = ['#e2607e', '#f28ba4', '#f2a65a', '#7ed492', '#d9a441', '#57bd72', '#6ec6f5', '#b18cff', '#ffe066', '#ff5f8f'];
         function celebrate(n) {
+          n = Math.round(n * 1.5);
           burst.innerHTML = '';
           for (var i = 0; i < n; i++) {
             var piece = document.createElement('span');
@@ -1801,6 +2018,8 @@
           return GIFTS.length - 1;
         }
         var SEG = 360 / GIFTS.length;
+        var TIER_ORDER = ['SR', 'SSR', 'UR', '神'];
+        var TIER_GIFT = { 'SSR': GIFTS[1], 'UR': GIFTS[0], '神': GIFTS[6] };
 
         (function buildWheel() {
           // low-res canvas disc: every segment edge is made of chunky dots
@@ -1852,7 +2071,8 @@
           state = 'ask';
           finishMega();
           document.body.classList.add('ask');
-          showCutin('激レア確定！？', '', 900);
+          showCutin('激レア確定！？', 'rainbow', 850, true);
+          showCutin('当確！！', '', 750);
           spawnWord('SSR確定！？', true);
           if (navigator.vibrate) navigator.vibrate(30);
         }
@@ -1873,12 +2093,14 @@
           hopStart = animT;
           speedNorm = 0;
           gaugeEl.classList.add('max');
-          gaugeLabel.textContent = 'ドパゲージMAX!!';
+          gaugeLabel.textContent = 'ドパMAX!!';
           comboEl.textContent = '1,000コンボ';
           document.body.classList.remove('reach');
           doFlash(); shakeFrame();
           celebrate(95);
-          showCutin('大当たり！！', 'rainbow', 1350);
+          showCutin('大当たり！！', 'rainbow', 1250, true);
+          showCutin('神引き！', 'rainbow', 850);
+          showCutin('脳汁！！', '', 800);
           setTimeout(function () { spawnWord('10,000日！！', true); }, 700);
           if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 160]);
           later(goFuture, reduced ? 60 : PAUSE);
@@ -1887,8 +2109,10 @@
           if (state !== 'ask') return;
           state = 'spinning';
           roulette.classList.add('show');
-          roulette.classList.remove('won');
-          showCutin('激アツ！？', 'red', 800);
+          roulette.classList.remove('won', 'golden', 'golden-max');
+          pushCount = 0; spinCutins = {};
+          pushCountEl.textContent = '押せ押せ！　連打で昇格！！';
+          showCutin('激アツ！？', 'red', 800, true);
           teaseEl.classList.remove('hot');
           teaseEl.textContent = '激アツ！？　何が出るかな';
           var giftIndex = pickGift();
@@ -1922,6 +2146,9 @@
             else if (pr < 0.62) teaseEl.textContent = '保留虹！？　激アツ！';
             else if (remain > SEG * 1.6) teaseEl.textContent = 'あと少し…！';
             else { teaseEl.textContent = 'あと1マス…！　押せ押せ！'; teaseEl.classList.add('hot'); }
+            if (pr > 0.18 && !spinCutins.a) { spinCutins.a = 1; showCutin('激熱！！', 'red', 780); }
+            if (pr > 0.48 && !spinCutins.b) { spinCutins.b = 1; showCutin('当確！？', '', 780); }
+            if (pr > 0.78 && !spinCutins.c) { spinCutins.c = 1; showCutin('押せ押せ！！', 'rainbow', 850, true); }
             if (t - lastWordAt > 780 && pr < 0.85) {
               lastWordAt = t;
               spawnWord(WORDS[Math.floor(Math.random() * WORDS.length)], false, roulette);
@@ -1935,46 +2162,86 @@
         function win(gift) {
           if (state !== 'spinning') return;
           state = 'won';
-          kakuteiEl.textContent = gift.rarity === '神' ? '神引き！！' : '確定！！';
-          rarityBadge.textContent = gift.rarity;
-          rarityBadge.className = 'rarity-badge r-' + gift.rarity;
-          prizeText.innerHTML = gift.prize + '<span class="sub">' + gift.sub + '</span>';
+          roulette.classList.add('won', 'golden');
+          var tierIdx = TIER_ORDER.indexOf(gift.rarity);
+          var upgrades = pushCount >= 24 ? 3 : pushCount >= 16 ? 2 : pushCount >= 8 ? 1 : 0;
+          upgrades = Math.min(upgrades, TIER_ORDER.length - 1 - tierIdx);
+          function showGift(g) {
+            kakuteiEl.textContent = g.rarity === '神' ? '神引き！！' : '確定！！';
+            rarityBadge.textContent = g.rarity;
+            rarityBadge.className = 'rarity-badge r-' + g.rarity;
+            prizeText.innerHTML = g.prize + '<span class="sub">' + g.sub + '</span>';
+            teaseEl.textContent = g.rarity === '神' ? '神！！！　脳汁ドバドバ！！' :
+              g.rarity === 'UR' ? 'UR！！！　激レア中の激レア！！' : '確定！！';
+          }
+          showGift(gift);
           teaseEl.classList.remove('hot');
-          teaseEl.textContent = gift.rarity === '神' ? '神！！！　脳汁ドバドバ！！' :
-            gift.rarity === 'UR' ? 'UR！！！　激レア中の激レア！！' : '確定！！';
-          roulette.classList.add('won');
           showCutin(gift.rarity === '神' ? '神引き！！！' : gift.rarity + '確定！！',
-            (gift.rarity === '神' || gift.rarity === 'UR') ? 'rainbow' : '', 1200);
+            (gift.rarity === '神' || gift.rarity === 'UR') ? 'rainbow' : '', 1050, true);
           var confetti = gift.rarity === '神' ? 190 : gift.rarity === 'UR' ? 170 :
                          gift.rarity === 'SSR' ? 130 : 95;
           celebrate(confetti);
           doFlash(); shakeFrame();
           spawnWord(gift.rarity + '！！', true, roulette);
-          if (gift.rarity === '神' || gift.rarity === 'UR' || gift.rarity === 'SSR') {
-            spawnWord('脳汁ドバドバ！', true, roulette);
-          }
+          if (gift.rarity !== 'SR') spawnWord('脳汁ドバドバ！', true, roulette);
           if (navigator.vibrate) navigator.vibrate([60, 80, 60, 80, 200]);
+          if (upgrades > 0) {
+            promoting = true;
+            pushCountEl.textContent = '昇格演出　発動…！？';
+            for (var sIdx = 1; sIdx <= upgrades; sIdx++) {
+              (function (step) {
+                later(function () {
+                  var tier = TIER_ORDER[tierIdx + step];
+                  showCutin('昇格！！！', 'rainbow', 950, true);
+                  showGift(TIER_GIFT[tier]);
+                  kakuteiEl.textContent = '昇格確定！！';
+                  celebrate(140 + step * 50);
+                  doFlash(); shakeFrame();
+                  spawnWord(tier + 'に昇格！！', true, roulette);
+                  spawnWord('脳汁！！', true, roulette);
+                  if (navigator.vibrate) navigator.vibrate([50, 60, 50, 60, 180]);
+                  if (step === upgrades) {
+                    promoting = false;
+                    roulette.classList.add('golden-max');
+                    pushCountEl.textContent = '昇格完了！！　' + tier + '確定！！';
+                    if (tier === '神') showCutin('神引き！！！', 'rainbow', 1100);
+                    else showCutin('脳汁！！', '', 800);
+                  }
+                }, 1250 * step);
+              })(sIdx);
+            }
+          } else {
+            roulette.classList.add('golden-max');
+            pushCountEl.textContent = tierIdx >= 3 ? '神の上はない！！' :
+              pushCount > 0 ? pushCount + '連打！　確定！！' : '確定！！';
+          }
         }
         function start() {
           clearTimers();
           document.body.classList.remove('arrived', 'future', 'ask', 'fever', 'awakened', 'reach');
-          roulette.classList.remove('show', 'won');
+          roulette.classList.remove('show', 'won', 'golden', 'golden-max');
           cancelAnimationFrame(spinRaf);
           wheelRotation = 0;
           wheel.style.transition = 'none';
           wheel.style.transform = 'rotate(0deg)';
           gaugeEl.classList.remove('max');
           gaugeFill.style.width = '0%';
-          gaugeLabel.textContent = 'ドパゲージ';
+          gaugeLabel.textContent = 'ドパ';
           comboEl.textContent = '0コンボ';
           comboShown = -1;
           awaken = 0; awakened = false; tapStreak = 0;
+          tapTotal = 0; bestStreak = 0; rankIdx = -1;
+          brainVal = 0; fateVal = 42; choVal = 0; abnormal = null;
+          pushCount = 0; promoting = false; spinCutins = {};
+          tapComboEl.innerHTML = '';
+          pushCountEl.textContent = '';
           expectVal = 8; expectShown = -1; reachDone = false;
           holdLevels = [-1, -1, -1, -1];
           awakenGauge.classList.remove('max');
           awakenFill.style.width = '0%';
-          awakenLabel.textContent = '覚醒ゲージ';
+          awakenLabel.textContent = '覚醒';
           awakenPct.textContent = '0%';
+          cutinQueue = []; cutinActive = false; clearTimeout(cutinTimer);
           cutinEl.className = 'cutin';
           slotEl.classList.remove('show', 'gold');
           boltsEl.innerHTML = '';
@@ -2031,15 +2298,26 @@
                 comboEl.textContent = combo.toLocaleString('ja-JP') + 'コンボ';
               }
               var MILESTONES = [
-                [1000, '1,000日！'], [3000, '3,000日！'], [5000, '5,000日！半分！'],
-                [7777, '7,777日！ゾロ目！'], [9000, '9,000日！'], [9999, 'あと1日…！']
+                [1000, '1,000日！'], [2000, '2,000日！'], [3000, '3,000日！'], [4000, '4,000日！'],
+                [5000, '5,000日！半分突破！'], [6000, '6,000日！'], [7000, '7,000日！'],
+                [7777, '7,777日！ゾロ目！'], [8000, '8,000日！'], [9000, '9,000日！'],
+                [9999, 'あと1日…！']
               ];
               MILESTONES.forEach(function (m) {
                 if (dispDay >= m[0] && !milestonesHit[m[0]]) {
                   milestonesHit[m[0]] = true;
                   spawnWord(m[1], true);
-                  if (m[0] === 7777) { showSlot777(); celebrate(26); }
-                  if (m[0] === 9999) showCutin('当確！！', '', 1000);
+                  if (m[0] === 7777) {
+                    showSlot777(); celebrate(40);
+                    showCutin('ゾロ目！！', 'rainbow', 900);
+                  } else if (m[0] === 9999) {
+                    showCutin('あと1日…！', 'red', 850, true);
+                    showCutin('当確！！', 'rainbow', 850);
+                    shakeFrame();
+                  } else {
+                    showCutin(m[1], m[0] >= 5000 ? 'rainbow' : '', 720);
+                    if (m[0] >= 5000) celebrate(20);
+                  }
                 }
               });
               if (p >= 1) arrive();
@@ -2051,11 +2329,13 @@
             updateAwakenUI();
           }
           updateExpect(dt);
+          updateExtraGauges(dt);
           updateHold();
           if (state === 'running' && !reachDone && dispDay >= 9000) {
             reachDone = true;
             document.body.classList.add('reach');
-            showCutin('リーチ！', 'red', 1300);
+            showCutin('リーチ！', 'red', 1100, true);
+            showCutin('激熱！！', 'red', 800);
             spawnWord('激熱！', true);
             shakeFrame();
             if (navigator.vibrate) navigator.vibrate([40, 50, 40, 50, 120]);
@@ -2073,7 +2353,7 @@
           }
           if (!reduced && animT >= nextWordAt &&
               (state === 'running' || state === 'future' || state === 'ask')) {
-            nextWordAt = animT + (state === 'running' ? (speedNorm > 0.3 ? 520 : 980) : 1500);
+            nextWordAt = animT + (state === 'running' ? (speedNorm > 0.3 ? 420 : 760) : 1200);
             if (state === 'running' && runStart !== null && animT - runStart > HOLD) {
               spawnWord(WORDS[Math.floor(Math.random() * WORDS.length)], speedNorm > 0.55);
             } else if (state !== 'running') {
@@ -2087,14 +2367,14 @@
 
           var moving = (state === 'running' && runStart !== null && animT - runStart > HOLD) || state === 'future';
           if (moving && !reduced) {
-            var speed = state === 'future' ? 1.7 : 1 + 3.4 * speedNorm;
+            var speed = (state === 'future' ? 1.7 : 1 + 3.4 * speedNorm) * (awakened ? 1.45 : 1);
             scroll.cloud += 1.6 * speed * dt;
             scroll.hillFar += 3.2 * speed * dt;
             scroll.hillNear += 5.4 * speed * dt;
             scroll.tree += 7.5 * speed * dt;
             scroll.ground += 13.5 * speed * dt;
             // sparks and coins fly off the kappa as it speeds up
-            emitAcc += dt * (state === 'future' ? 14 : 5 + 46 * speedNorm);
+            emitAcc += dt * (state === 'future' ? 24 : 8 + 72 * speedNorm) * (awakened ? 1.6 : 1);
             while (emitAcc >= 1) {
               emitAcc -= 1;
               var kr = Math.random();
@@ -2122,7 +2402,7 @@
           } else if (!reduced) {
             scroll.cloud += 0.8 * dt; // sky keeps drifting even at rest
             if (state === 'ask' || state === 'won') {
-              emitAcc += dt * 2.4;
+              emitAcc += dt * 4.2;
               while (emitAcc >= 1) {
                 emitAcc -= 1;
                 sparks.push({
@@ -2169,7 +2449,7 @@
         document.addEventListener('click', function (e) {
           if (e.target === againBtn || e.target === resultAgainBtn || e.target === respinBtn) return;
           if (giftBtn.contains(e.target)) return;
-          if (state === 'running' || state === 'ask' || state === 'spinning' || state === 'won') tapAwaken();
+          if (state === 'running' || state === 'ask' || state === 'spinning' || state === 'won') tapAwaken(e);
           else if (state === 'arrived') { clearTimers(); goFuture(); }
           else if (state === 'future') { clearTimers(); goAsk(); }
         });
@@ -2187,7 +2467,7 @@
         });
         respinBtn.addEventListener('click', function (e) {
           e.stopPropagation();
-          if (state !== 'won') return;
+          if (state !== 'won' || promoting) return;
           state = 'ask';
           spin();
         });
