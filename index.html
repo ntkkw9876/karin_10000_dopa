@@ -1,0 +1,1815 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="かりん！　10,000日おめでとうな！　目指せ2兆日！　ドパ版。" />
+    <link rel="icon" href="data:," />
+    <title>10,000日おめでとう【ドパ版】</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #23402f;
+        --rose: #e2607e;
+        --rose-deep: #c93f63;
+        --rose-dark: #8f2c47;
+        --gold: #d9a441;
+        --cream: #fffaf0;
+        --frame-line: #33523f;
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", Meiryo, system-ui, sans-serif;
+        color: var(--ink);
+        /* chunky checkerboard around the game screen on wide displays */
+        background:
+          repeating-conic-gradient(#1d4653 0% 25%, #1a3f4b 0% 50%) 0 0 / 24px 24px;
+        overflow: hidden;
+      }
+
+      /* the pixel game screen: full-bleed on phones, a framed column on desktop */
+      .frame {
+        position: relative;
+        width: min(100vw, 540px);
+        height: 100dvh;
+        margin: 0 auto;
+        overflow: hidden;
+        background: #8fd0f0;
+        box-shadow: 0 0 0 4px #122e38, 12px 0 0 rgba(0,0,0,.25), -12px 0 0 rgba(0,0,0,.25);
+      }
+      #scene {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+      }
+
+      /* ---------- HUD: date + day counter ---------- */
+      .hud {
+        position: absolute; z-index: 3;
+        top: calc(30px + env(safe-area-inset-top, 0px));
+        left: 12px; right: 100px;
+        max-width: 330px;
+        text-align: center;
+        pointer-events: none;
+        background: rgba(16, 58, 78, .42);
+        border: 3px solid rgba(255, 255, 255, .6);
+        box-shadow: 4px 4px 0 rgba(18, 46, 56, .3);
+        padding: 5px 8px 3px;
+      }
+      .date {
+        margin: 0 auto;
+        max-width: 100%;
+        font-size: clamp(12px, 3.6vw, 15px);
+        font-weight: 800; letter-spacing: .08em; text-indent: .08em;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Hiragino Kaku Gothic ProN", "Yu Gothic", monospace;
+        color: #ffffff;
+        text-shadow: 2px 2px 0 rgba(24, 84, 110, .55);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .count {
+        margin: 2px auto 0;
+        width: 4.7em; max-width: 100%;
+        text-align: right; padding-right: .15em;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Hiragino Kaku Gothic ProN", "Yu Gothic", monospace;
+        font-size: clamp(28px, 8.5vw, 36px);
+        font-weight: 800; line-height: 1.1; letter-spacing: .02em;
+        color: #ffffff;
+        text-shadow: 4px 4px 0 rgba(201, 63, 99, .65), 7px 7px 0 rgba(24, 84, 110, .35);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .count .unit { font-size: .34em; margin-left: .12em; letter-spacing: .1em; }
+      .count.pop { animation: pop .7s steps(7) both; }
+      @keyframes pop {
+        0% { transform: scale(1); }
+        45% { transform: scale(1.12); }
+        100% { transform: scale(1); }
+      }
+
+      .again {
+        appearance: none; cursor: pointer;
+        position: absolute; z-index: 5;
+        top: calc(30px + env(safe-area-inset-top, 0px)); right: 12px;
+        font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .12em;
+        color: var(--ink);
+        background: rgba(255, 250, 240, .92);
+        border: 3px solid var(--frame-line);
+        border-radius: 0;
+        box-shadow: 3px 3px 0 rgba(18, 46, 56, .45);
+        min-height: 40px; padding: 8px 12px;
+      }
+      .again:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(18, 46, 56, .45); }
+      .again:focus-visible, .gift-btn:focus-visible, .result-again:focus-visible {
+        outline: 3px solid #ffffff; outline-offset: 2px;
+      }
+
+      .hint {
+        position: absolute; z-index: 3;
+        left: 14px;
+        bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        margin: 0;
+        font-size: 12px; font-weight: 700; letter-spacing: .14em;
+        color: #ffffff;
+        text-shadow: 2px 2px 0 rgba(24, 84, 110, .6);
+        background: rgba(16, 58, 78, .42);
+        border: 2px solid rgba(255, 255, 255, .5);
+        padding: 4px 8px;
+        pointer-events: none;
+        transition: opacity .4s ease;
+      }
+      body.arrived .hint { opacity: 0; }
+
+      /* ---------- speech bubble: just above the kappa's head ---------- */
+      .bubble {
+        position: absolute; z-index: 4;
+        top: calc(58dvh - 118px); left: 50%;
+        width: max-content;
+        transform: translate(-50%, 8px);
+        max-width: 92%;
+        background: rgba(255, 255, 255, .95); color: var(--ink);
+        font-size: clamp(14px, 4.3vw, 19px); font-weight: 800; line-height: 1.45;
+        text-align: center;
+        padding: 10px 16px;
+        border: 4px solid var(--frame-line);
+        border-radius: 0;
+        box-shadow: 5px 5px 0 rgba(18, 46, 56, .35), inset 0 0 0 3px #ffffff, inset 0 0 0 6px #dcead9;
+        opacity: 0; pointer-events: none;
+        transition: opacity .35s ease, transform .35s steps(5);
+        white-space: nowrap;
+      }
+      .bubble::after {
+        content: ""; position: absolute; left: 50%; bottom: -14px;
+        width: 12px; height: 12px;
+        transform: translateX(-50%) rotate(45deg);
+        background: #ffffff;
+        border-right: 4px solid var(--frame-line);
+        border-bottom: 4px solid var(--frame-line);
+      }
+      body.ask .bubble { opacity: 1; transform: translate(-50%, 0); }
+
+      /* ---------- congrats on a panel in the sky, clear of HUD and bubble ---------- */
+      .sky-message {
+        position: absolute; z-index: 3;
+        top: calc(116px + env(safe-area-inset-top, 0px));
+        left: 50%;
+        width: max-content;
+        max-width: calc(100% - 16px);
+        text-align: center;
+        pointer-events: none;
+        background: rgba(13, 52, 72, .5);
+        border: 3px solid rgba(255, 255, 255, .65);
+        box-shadow: 5px 5px 0 rgba(18, 46, 56, .35), inset 0 0 0 3px rgba(255, 255, 255, .14);
+        padding: 12px 18px 14px;
+        opacity: 0; transform: translate(-50%, 12px);
+        transition: opacity .4s ease, transform .4s steps(6);
+      }
+      body.arrived .sky-message { opacity: 1; transform: translate(-50%, 0); }
+      .congrats {
+        margin: 0;
+        font-size: min(6.6vw, 32px);
+        font-weight: 800; letter-spacing: .03em; line-height: 1.35;
+        color: #ffffff;
+        text-shadow: 3px 3px 0 var(--rose-deep);
+      }
+      /* each line is fixed: 「かりん！」/「10,000日おめでとうな！」,
+         and the second line never wraps 「な！」 onto its own row */
+      .congrats span { display: block; white-space: nowrap; }
+      .aim {
+        margin: 8px 0 0;
+        font-size: clamp(24px, 7vw, 34px);
+        font-weight: 900; letter-spacing: .1em; text-indent: .1em;
+        white-space: nowrap;
+        color: #ffe066;
+        background: linear-gradient(90deg,#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff,#ff5f8f);
+        background-size: 220% 100%;
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent;
+        filter: drop-shadow(2px 2px 0 rgba(90,40,90,.85));
+        display: none;
+      }
+      body.future .aim, body.ask .aim { animation: aimBob .55s steps(2) infinite alternate, rainbowSlide 1.6s linear infinite; }
+      @keyframes rainbowSlide { from { background-position: 0% 0; } to { background-position: 220% 0; } }
+      body.future .aim, body.ask .aim { display: block; }
+      @keyframes aimBob {
+        from { transform: translateY(0); }
+        to   { transform: translateY(-4px); }
+      }
+
+      /* ---------- gift button alone at the bottom ---------- */
+      .gift-area {
+        position: absolute; z-index: 4;
+        left: 0; right: 0;
+        bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        text-align: center;
+        display: none;
+      }
+      body.ask .gift-area { display: block; animation: giftIn .4s steps(6) both; }
+      @keyframes giftIn {
+        from { opacity: 0; transform: translateY(16px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      .gift-btn {
+        appearance: none; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 10px;
+        padding: 11px 24px;
+        font: inherit; font-size: clamp(17px, 5vw, 21px); font-weight: 800; letter-spacing: .06em;
+        color: #ffffff;
+        background: var(--rose);
+        border: 4px solid var(--rose-dark);
+        border-radius: 0;
+        box-shadow: 0 6px 0 var(--rose-dark), inset 0 0 0 3px rgba(255,255,255,.35);
+        animation: giftBounce .55s steps(3) infinite alternate;
+      }
+      .gift-btn svg { width: 24px; height: 24px; flex: none; shape-rendering: crispEdges; }
+      @keyframes giftBounce {
+        from { transform: translateY(0); }
+        to   { transform: translateY(-5px); }
+      }
+      .gift-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--rose-dark), inset 0 0 0 3px rgba(255,255,255,.35); }
+
+      /* ---------- roulette overlay ---------- */
+      .roulette {
+        position: fixed; inset: 0; z-index: 10;
+        display: none; flex-direction: column; align-items: center; justify-content: center;
+        padding: 20px 16px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        background: rgba(16, 48, 60, .78);
+      }
+      .roulette.show { display: flex; animation: rouletteIn .35s steps(5) both; }
+      @keyframes rouletteIn {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+      }
+      .roulette-title {
+        margin: 0 0 16px;
+        font-size: clamp(22px, 6.4vw, 32px); font-weight: 800; letter-spacing: .12em;
+        color: #ffffff;
+        text-shadow: 3px 3px 0 rgba(201, 63, 99, .8);
+      }
+      .wheel-wrap {
+        position: relative;
+        width: min(84vw, 380px); aspect-ratio: 1;
+      }
+      .roulette.show .wheel-wrap { animation: wheelIn .45s steps(6) both; }
+      @keyframes wheelIn {
+        from { transform: scale(.75) translateY(24px); }
+        to   { transform: scale(1) translateY(0); }
+      }
+      .wheel-glow {
+        position: absolute; inset: -12%;
+        background: radial-gradient(circle, rgba(255, 226, 140, 0), rgba(255, 226, 140, 0) 70%);
+        pointer-events: none;
+        transition: background .5s ease;
+      }
+      .roulette.won .wheel-glow {
+        background: radial-gradient(circle, rgba(255, 226, 140, .8), rgba(255, 226, 140, 0) 68%);
+        animation: glowPulse .7s steps(3) infinite alternate;
+      }
+      @keyframes glowPulse {
+        from { transform: scale(.96); opacity: .8; }
+        to   { transform: scale(1.05); opacity: 1; }
+      }
+      .wheel {
+        position: absolute; inset: 0;
+        will-change: transform;
+      }
+      .wheel canvas {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        filter: drop-shadow(8px 8px 0 rgba(0, 30, 45, .45));
+      }
+      .wheel .seg-label {
+        position: absolute; left: 50%; top: 50%;
+        width: 47%; height: 0;
+        transform-origin: 0 0;
+        pointer-events: none;
+      }
+      .wheel .seg-label span {
+        position: absolute; right: 3%; top: 0;
+        transform: translateY(-50%);
+        font-size: clamp(11px, 3.4vw, 15px); font-weight: 800; letter-spacing: .02em;
+        color: #ffffff; white-space: nowrap;
+        text-shadow: 2px 2px 0 rgba(0, 40, 70, .55);
+      }
+      .wheel-hub {
+        position: absolute; left: 50%; top: 50%;
+        width: 24%; aspect-ratio: 1;
+        transform: translate(-50%, -50%);
+        background: #ffffff;
+        border: 4px solid var(--frame-line);
+        border-radius: 0;
+        box-shadow: 4px 4px 0 rgba(0, 30, 45, .4), inset 0 0 0 3px #ffe3ec;
+        display: flex; align-items: center; justify-content: center;
+        font-size: clamp(11px, 3.2vw, 14px); font-weight: 800; color: var(--rose-deep);
+        letter-spacing: .08em; text-align: center; line-height: 1.35;
+        z-index: 2;
+      }
+      .pointer {
+        position: absolute; left: 50%; top: -14px; z-index: 3;
+        transform: translateX(-50%);
+        width: 0; height: 0;
+        border: 15px solid transparent; border-top: 24px solid var(--rose-deep);
+        border-bottom: 0;
+        filter: drop-shadow(3px 3px 0 rgba(0, 30, 45, .45));
+      }
+      .roulette.won .pointer { animation: pointerWiggle .35s steps(2) infinite alternate; }
+      @keyframes pointerWiggle {
+        from { transform: translateX(-50%) rotate(-8deg); }
+        to   { transform: translateX(-50%) rotate(8deg); }
+      }
+
+      /* result card */
+      .result {
+        position: absolute; left: 50%; top: 50%; z-index: 4;
+        width: min(88vw, 420px);
+        transform: translate(-50%, -50%) scale(.6);
+        background: var(--cream);
+        border: 5px solid var(--gold);
+        border-radius: 0;
+        box-shadow: 8px 8px 0 rgba(0, 30, 45, .5), inset 0 0 0 3px #ffffff, inset 0 0 0 6px #e3d3ac;
+        padding: 26px 20px 22px;
+        text-align: center;
+        opacity: 0; pointer-events: none;
+      }
+      .roulette.won .result {
+        opacity: 1; pointer-events: auto;
+        animation: resultPop .6s steps(8) both;
+      }
+      @keyframes resultPop {
+        0%   { transform: translate(-50%, -50%) scale(.55); }
+        60%  { transform: translate(-50%, -50%) scale(1.07); }
+        100% { transform: translate(-50%, -50%) scale(1); }
+      }
+      .result .kakutei {
+        margin: 0;
+        font-size: 15px; font-weight: 800; letter-spacing: .5em; text-indent: .5em;
+        color: var(--rose-deep);
+      }
+      .result .prize {
+        margin: 10px 0 0;
+        font-size: clamp(27px, 8vw, 40px); font-weight: 800; line-height: 1.4;
+        color: #7a4a16;
+        text-shadow: 2px 2px 0 #ffe9b8;
+      }
+      .result .prize .sub {
+        display: block;
+        font-size: .72em; color: var(--rose-deep); letter-spacing: .06em;
+      }
+      .result .detail {
+        margin: 14px 0 0;
+        font-size: clamp(16px, 4.8vw, 20px); font-weight: 800; letter-spacing: .08em;
+        color: var(--ink);
+      }
+      .result .result-again {
+        appearance: none; cursor: pointer;
+        margin-top: 18px; padding: 12px 26px;
+        font: inherit; font-size: 15px; font-weight: 800; letter-spacing: .1em;
+        color: #ffffff; background: var(--rose);
+        border: 4px solid var(--rose-dark);
+        border-radius: 0;
+        box-shadow: 0 5px 0 var(--rose-dark);
+      }
+      .result .result-again:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--rose-dark); }
+
+      /* pixel confetti */
+      .burst { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 20; }
+      .burst .piece { position: absolute; top: -8vh; will-change: transform, opacity; animation: fall linear forwards; }
+      @keyframes fall {
+        0%   { transform: translate3d(0, -8vh, 0) rotate(0deg); opacity: 0; }
+        6%   { opacity: 1; }
+        85%  { opacity: 1; }
+        100% { transform: translate3d(var(--sway, 0px), 112vh, 0) rotate(var(--spin, 360deg)); opacity: 0; }
+      }
+
+      @media (max-width: 420px) {
+        .bubble { white-space: normal; }
+        .again { font-size: 11px; padding: 7px 9px; }
+      }
+      @media (max-height: 560px) {
+        .date { font-size: 11px; }
+        .count { font-size: 24px; }
+        .sky-message { top: calc(96px + env(safe-area-inset-top, 0px)); padding: 8px 14px 10px; }
+        .congrats { font-size: min(5.6vw, 25px); line-height: 1.3; }
+        .aim { margin-top: 4px; font-size: 19px; }
+        .bubble { top: calc(58dvh - 80px); font-size: 14px; padding: 8px 12px; }
+        .wheel-wrap { width: min(70vw, 290px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .count.pop, body.future .aim, body.ask .aim, .gift-btn,
+        .roulette.show, .roulette.show .wheel-wrap,
+        .roulette.won .wheel-glow, .roulette.won .pointer,
+        .roulette.won .result { animation: none !important; }
+        .bubble, .sky-message, .hint { transition: none; }
+        body.ask .gift-area { animation: none; }
+        .roulette.won .result { transform: translate(-50%, -50%); }
+        .burst .piece { animation-duration: .01s !important; }
+      }
+
+      /* ================= DOPA ================= */
+      .frame::after {
+        content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none;
+        padding: 5px;
+        background: linear-gradient(90deg,#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff,#ff5f8f);
+        background-size: 220% 220%;
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor; mask-composite: exclude;
+        animation: rainbowSlide 2.4s linear infinite;
+        opacity: .85;
+      }
+      body.fever .frame::after, body.arrived .frame::after { opacity: 1; animation-duration: 1s; }
+      .frame.shake { animation: frameShake .5s steps(10) both; }
+      @keyframes frameShake {
+        0%{transform:translate(0,0)} 15%{transform:translate(-5px,2px)} 30%{transform:translate(5px,-3px)}
+        45%{transform:translate(-4px,-2px)} 60%{transform:translate(4px,3px)} 75%{transform:translate(-2px,1px)}
+        100%{transform:translate(0,0)}
+      }
+      .frame.zoomPulse { animation: zoomPulse .7s steps(7) both; }
+      @keyframes zoomPulse { 0%{transform:scale(1)} 40%{transform:scale(1.035)} 100%{transform:scale(1)} }
+      .gauge {
+        position: absolute; z-index: 7; top: 0; left: 0; right: 0;
+        height: calc(20px + env(safe-area-inset-top, 0px));
+        padding-top: env(safe-area-inset-top, 0px);
+        background: rgba(20,24,60,.72);
+        border-bottom: 3px solid rgba(255,255,255,.55);
+        display: flex; align-items: center; gap: 8px;
+        padding-left: 10px; padding-right: 10px;
+        pointer-events: none;
+      }
+      .gauge .g-label { font-size: 11px; font-weight: 900; letter-spacing: .12em; color: #ffe066;
+        text-shadow: 1px 1px 0 #8f2c47; white-space: nowrap; }
+      .gauge .g-track { flex: 1; height: 10px; background: rgba(255,255,255,.22);
+        border: 2px solid rgba(255,255,255,.7); overflow: hidden; }
+      .gauge .g-fill { display: block; height: 100%; width: 0%;
+        background: linear-gradient(90deg,#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff);
+        background-size: 200% 100%; animation: rainbowSlide 1.2s linear infinite; }
+      .gauge.max .g-fill { width: 100% !important; }
+      .gauge .g-combo { font-size: 11px; font-weight: 900; color: #fff; white-space: nowrap;
+        font-variant-numeric: tabular-nums; min-width: 6.6em; text-align: right;
+        text-shadow: 1px 1px 0 rgba(201,63,99,.9); }
+      .gauge.max .g-label { color: #fff; animation: maxBlink .5s steps(2) infinite alternate; }
+      @keyframes maxBlink { from { opacity: 1; } to { opacity: .45; } }
+      .flash { position: fixed; inset: 0; z-index: 15; pointer-events: none;
+        background: radial-gradient(circle at 50% 42%, rgba(255,246,200,.95), rgba(255,255,255,.55) 55%, rgba(255,255,255,0) 78%);
+        opacity: 0; }
+      .flash.go { animation: flashGo .65s ease-out both; }
+      @keyframes flashGo { 0%{opacity:0} 18%{opacity:.75} 100%{opacity:0} }
+      .sparkles { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; opacity: .55; }
+      body.fever .sparkles, body.arrived .sparkles { opacity: 1; }
+      .sparkles span { position: absolute; color: #fff8c9; font-weight: 900;
+        text-shadow: 0 0 6px #ffe066, 1px 1px 0 rgba(217,164,65,.8);
+        animation: twinkle 1.1s steps(3) infinite alternate; }
+      @keyframes twinkle { from { transform: scale(.5) rotate(0deg); opacity: .25; }
+                           to   { transform: scale(1.25) rotate(35deg); opacity: 1; } }
+      .dopa-words { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+      .dopa-word { position: absolute; font-weight: 900; white-space: nowrap;
+        text-shadow: 2px 2px 0 rgba(60,20,70,.65), -1px -1px 0 rgba(255,255,255,.35);
+        animation: wordPop 1.15s steps(9) both; }
+      @keyframes wordPop {
+        0% { transform: scale(.3) rotate(var(--rot,-6deg)); opacity: 0; }
+        22% { transform: scale(1.18) rotate(var(--rot,-6deg)); opacity: 1; }
+        38% { transform: scale(1) rotate(var(--rot,-6deg)); opacity: 1; }
+        78% { transform: scale(1.04) translateY(-8px) rotate(var(--rot,-6deg)); opacity: 1; }
+        100% { transform: scale(1.1) translateY(-18px) rotate(var(--rot,-6deg)); opacity: 0; }
+      }
+      .mega {
+        margin: 6px auto 0; display: none;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: clamp(16px, 5vw, 24px); font-weight: 900; letter-spacing: .02em;
+        color: #ffffff; white-space: nowrap;
+        text-shadow: 2px 2px 0 rgba(201,63,99,.85), 4px 4px 0 rgba(24,84,110,.5);
+      }
+      .mega .unit { font-size: .62em; margin-left: .1em; }
+      body.future .mega, body.ask .mega { display: block; }
+      .mega.pop { animation: megaPop .32s steps(4) both; }
+      @keyframes megaPop { 0%{transform:scale(1.22)} 100%{transform:scale(1)} }
+      .hud { box-shadow: 4px 4px 0 rgba(18,46,56,.3), 0 0 14px rgba(255,224,102,.55); }
+      body.fever .hud { box-shadow: 4px 4px 0 rgba(18,46,56,.3), 0 0 22px rgba(255,95,143,.8); }
+      .gift-btn {
+        background: linear-gradient(90deg,#e2607e,#f28ba4,#e2607e);
+        background-size: 200% 100%; animation: giftBounce .38s steps(3) infinite alternate, rainbowSlide 1.4s linear infinite;
+        box-shadow: 0 6px 0 var(--rose-dark), inset 0 0 0 3px rgba(255,255,255,.35), 0 0 20px rgba(255,224,102,.75);
+      }
+      .roulette { background: rgba(24,16,64,.82); }
+      .roulette-title {
+        background: linear-gradient(90deg,#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff,#ff5f8f);
+        background-size: 220% 100%; -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent; color: #ffe066;
+        filter: drop-shadow(3px 3px 0 rgba(60,20,90,.9));
+        animation: rainbowSlide 1.6s linear infinite;
+        margin-bottom: 6px;
+      }
+      .tease { margin: 0 0 12px; min-height: 1.5em; font-size: clamp(16px,4.8vw,21px);
+        font-weight: 900; letter-spacing: .14em; color: #ffe066;
+        text-shadow: 2px 2px 0 rgba(143,44,71,.9); text-align: center; }
+      .tease.hot { animation: teasePulse .3s steps(2) infinite alternate; color: #fff; }
+      @keyframes teasePulse { from { transform: scale(1); } to { transform: scale(1.14); } }
+      .wheel .seg-label { width: 44%; }
+      .wheel .seg-label span { font-size: clamp(10px, 3vw, 13.5px); }
+      .wheel .seg-label .rar { position: static; transform: none; color: #ffe066; margin-left: .35em; font-size: .92em; }
+      .result { border: 5px solid transparent;
+        background: linear-gradient(var(--cream),var(--cream)) padding-box,
+          linear-gradient(90deg,#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff,#ff5f8f) border-box;
+        background-size: auto, 220% 100%; }
+      .roulette.won .result { animation: resultPop .6s steps(8) both, rainbowSlide 1.4s linear infinite; }
+      .result .kakutei { font-size: clamp(22px,6.5vw,30px); letter-spacing: .34em; text-indent: .34em;
+        color: var(--rose-deep); text-shadow: 2px 2px 0 #ffe9b8; }
+      .rarity-badge { display: inline-block; margin-top: 10px; padding: 3px 16px;
+        font-size: clamp(17px,5vw,22px); font-weight: 900; letter-spacing: .22em; text-indent: .22em;
+        color: #fff; border: 3px solid rgba(60,20,70,.65); box-shadow: 3px 3px 0 rgba(0,30,45,.35); }
+      .rarity-badge.r-N  { background: #8fa3b0; }
+      .rarity-badge.r-R  { background: #4d9de0; }
+      .rarity-badge.r-SR { background: #9b5de5; }
+      .rarity-badge.r-SSR{ background: linear-gradient(90deg,#d9a441,#ffe066,#d9a441); color: #6b4410; }
+      .rarity-badge.r-UR { background: linear-gradient(90deg,#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff);
+        background-size: 220% 100%; animation: rainbowSlide 1s linear infinite;
+        text-shadow: 1px 1px 0 rgba(60,20,70,.8); }
+      .result .prize { margin-top: 8px; }
+      .result .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+      .result .btn-row .result-again { margin-top: 0; }
+      .result .respin-btn {
+        appearance: none; cursor: pointer; padding: 12px 22px;
+        font: inherit; font-size: 15px; font-weight: 900; letter-spacing: .08em;
+        color: #6b4410; background: linear-gradient(90deg,#ffe066,#ffb84d,#ffe066);
+        background-size: 200% 100%; animation: rainbowSlide 1.2s linear infinite;
+        border: 4px solid #a97c1e; border-radius: 0; box-shadow: 0 5px 0 #a97c1e;
+      }
+      .result .respin-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #a97c1e; }
+      .respin-btn:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+      .burst .piece.coin { border-radius: 50%;
+        background: radial-gradient(circle at 35% 32%, #fff3b0, #ffd94d 55%, #d9a441);
+        box-shadow: inset 0 0 0 2px rgba(169,124,30,.75); }
+      @media (prefers-reduced-motion: reduce) {
+        .frame::after, .gauge .g-fill, .gauge.max .g-label, .sparkles span,
+        .roulette-title, .tease.hot, .rarity-badge.r-UR, .result .respin-btn,
+        body.future .aim, body.ask .aim { animation: none !important; }
+        .frame.shake, .frame.zoomPulse, .flash.go, .dopa-word, .mega.pop { animation: none !important; }
+        .flash { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="burst" id="burst" aria-hidden="true"></div>
+    <div class="flash" id="flash" aria-hidden="true"></div>
+
+    <div class="frame" id="frame">
+      <canvas id="scene" aria-label="小さなカッパが青空の下、四季の中を猛スピードで駆け抜けるドット絵"></canvas>
+      <div class="sparkles" id="sparkles" aria-hidden="true"></div>
+      <div class="dopa-words" id="dopaWords" aria-hidden="true"></div>
+      <div class="gauge" id="gauge" aria-hidden="true">
+        <span class="g-label" id="gaugeLabel">ドパゲージ</span>
+        <span class="g-track"><span class="g-fill" id="gaugeFill"></span></span>
+        <span class="g-combo" id="combo">0コンボ</span>
+      </div>
+
+      <div class="hud">
+        <p class="date" id="date">1999年07月27日</p>
+        <p class="count" id="count">1<span class="unit">日目</span></p>
+      </div>
+
+      <button class="again" id="againBtn" type="button">もう一度</button>
+      <p class="hint">タップでスキップ</p>
+
+      <div class="sky-message" aria-live="polite">
+        <h1 class="congrats"><span>かりん！</span><span>10,000日おめでとうな！</span></h1>
+        <p class="aim">目指せ2兆日！</p>
+        <p class="mega" id="mega">10,000<span class="unit">日</span></p>
+      </div>
+
+      <p class="bubble">ご褒美ルーレットがあるらしいぞ？</p>
+
+      <main class="gift-area">
+        <button class="gift-btn" id="giftBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="8" width="18" height="4" fill="#ffffff" />
+              <rect x="5" y="12" width="14" height="9" fill="#ffe3ec" />
+              <rect x="11" y="8" width="2" height="13" fill="#c93f63" />
+              <rect x="6" y="3" width="4" height="4" fill="#ffffff" />
+              <rect x="14" y="3" width="4" height="4" fill="#ffffff" />
+              <rect x="10" y="5" width="4" height="3" fill="#ffffff" />
+            </svg>
+          ご褒美ルーレットを回す！
+        </button>
+      </main>
+    </div>
+
+    <!-- roulette -->
+    <div class="roulette" id="roulette" role="dialog" aria-label="ご褒美ルーレット">
+      <p class="roulette-title">ご褒美ルーレット</p>
+      <p class="tease" id="tease">SSR確定！？　何が出るかな</p>
+      <div class="wheel-wrap">
+        <div class="wheel-glow"></div>
+        <div class="wheel" id="wheel"></div>
+        <div class="wheel-hub">何が<br />出るかな</div>
+        <div class="pointer"></div>
+      </div>
+      <div class="result" id="result">
+        <p class="kakutei">確定！！</p>
+        <p style="margin:0"><span class="rarity-badge r-SSR" id="rarityBadge">SSR</span></p>
+        <p class="prize" id="prizeText">ビアードパパ<span class="sub">1ヶ月食べ放題</span></p>
+        <p class="detail">詳細は旦那まで！</p>
+        <div class="btn-row">
+          <button class="respin-btn" id="respinBtn" type="button">もう一回まわす</button>
+          <button class="result-again" id="resultAgainBtn" type="button">最初から</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        // Birth date counts as day 1; 2026-12-11 is day 10,000.
+        var START = Date.UTC(1999, 6, 27);
+        var TOTAL = 10000;
+        var HOLD = 400;         // barely a breath, then GO
+        var RUN = 8500;         // fast dash through the seasons, accelerating
+        var PAUSE = 1500;       // congrats moment
+        var FUTURE_RUN = 4600;  // charge toward the 2-trillion-day flag
+        var DAY_MS = 86400000;
+
+        var frame = document.getElementById('frame');
+        var canvas = document.getElementById('scene');
+        var ctx = canvas.getContext('2d');
+        var dateEl = document.getElementById('date');
+        var countEl = document.getElementById('count');
+        var burst = document.getElementById('burst');
+        var againBtn = document.getElementById('againBtn');
+        var giftBtn = document.getElementById('giftBtn');
+        var roulette = document.getElementById('roulette');
+        var wheel = document.getElementById('wheel');
+        var resultAgainBtn = document.getElementById('resultAgainBtn');
+        var flashEl = document.getElementById('flash');
+        var sparklesEl = document.getElementById('sparkles');
+        var dopaWordsEl = document.getElementById('dopaWords');
+        var gaugeEl = document.getElementById('gauge');
+        var gaugeFill = document.getElementById('gaugeFill');
+        var gaugeLabel = document.getElementById('gaugeLabel');
+        var comboEl = document.getElementById('combo');
+        var megaEl = document.getElementById('mega');
+        var teaseEl = document.getElementById('tease');
+        var rarityBadge = document.getElementById('rarityBadge');
+        var prizeText = document.getElementById('prizeText');
+        var respinBtn = document.getElementById('respinBtn');
+        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        /* ================= pixel canvas ================= */
+        // Drawn at ~104px wide and scaled up with image-rendering: pixelated,
+        // so every dot is big and chunky. The kappa is only ~22 dots wide,
+        // small inside a big sky.
+        var W = 104, H = 190;
+        function resize() {
+          var r = frame.getBoundingClientRect();
+          H = Math.max(150, Math.min(220, Math.round(W * r.height / Math.max(1, r.width))));
+          canvas.width = W;
+          canvas.height = H;
+          ctx.imageSmoothingEnabled = false;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function groundY() { return Math.round(H * 0.60); }
+
+        /* ================= kappa sprites =================
+           The plush kappa from the photo, as pixel maps: one tall rounded
+           green body, a yellow crown-like wavy dish, dot eyes set wide
+           apart, a yellow oval beak, a big white belly low on the body,
+           long arms hanging at its sides and short little feet. */
+        var PAL = {
+          G: '#6fa843', g: '#527f30', a: '#5d9440', L: '#93c25e',
+          Y: '#f6d34e', W: '#faf7ea', K: '#243324'
+        };
+        var SIDE_A = [
+          '......Y..Y..Y..Y..',
+          '......YYYYYYYYYY..',
+          '.......YYYYYYYY...',
+          '.......GGGGGGGG...',
+          '.....GGGGGGGGGGGG.',
+          '....GGGGGGGGGGGGGG',
+          '....GLGGGGGGGGGGGG',
+          '....GGGGGGGGGGKKGG',
+          '....GGGGGGGGGGKKYY',
+          '....GGGGGGGGGGGYYY',
+          '....GGGGGGGGGGGYYY',
+          '....GGGGGGGGGGGG..',
+          '....GGGGaaGGGGGG..',
+          '....GGGGaaGGGGGG..',
+          '....GGGGGaaGGGGG..',
+          '....GGGGGaaWWWWG..',
+          '....GGGGGaaWWWWWG.',
+          '....GGGGGGWWWWWWG.',
+          '....GGGGGGWWWWWWG.',
+          '....GGGGGGWWWWWWG.',
+          '....GGGGGGWWWWWWG.',
+          '.....GGGGGWWWWWG..',
+          '.....GGGGGWWWWG...',
+          '......GGGGGGGGG...',
+          '.....ggg...GGG....',
+          '....gggg....GGGG..',
+          '..................'
+        ];
+        var SIDE_B = [
+          '......Y..Y..Y..Y..',
+          '......YYYYYYYYYY..',
+          '.......YYYYYYYY...',
+          '.......GGGGGGGG...',
+          '.....GGGGGGGGGGGG.',
+          '....GGGGGGGGGGGGGG',
+          '....GLGGGGGGGGGGGG',
+          '....GGGGGGGGGGKKGG',
+          '....GGGGGGGGGGKKYY',
+          '....GGGGGGGGGGGYYY',
+          '....GGGGGGGGGGGYYY',
+          '....GGGGGGGGGGGG..',
+          '....GGaaGGGGGGGG..',
+          '....GGaaGGGGGGGG..',
+          '....GGaaGGGGGGGG..',
+          '....GGaaGGWWWWGG..',
+          '....GGaaGWWWWWWG..',
+          '....GGGGGWWWWWWWG.',
+          '....GGGGGWWWWWWWG.',
+          '....GGGGGWWWWWWWG.',
+          '....GGGGGWWWWWWWG.',
+          '.....GGGGWWWWWWG..',
+          '.....GGGGWWWWWG...',
+          '......GGGGGGGGG...',
+          '......ggg..GGG....',
+          '.....gggg...GGGG..',
+          '..................'
+        ];
+        var FRONT = [
+          '....Y..Y..Y..Y....',
+          '....YYYYYYYYYY....',
+          '.....YYYYYYYY.....',
+          '.....GGGGGGGG.....',
+          '...GGGGGGGGGGGG...',
+          '..GGGGGGGGGGGGGG..',
+          '..GLGGGGGGGGGGGG..',
+          '..GKKGGGGGGGGKKG..',
+          '..GKKGYYYYYYGKKG..',
+          '..GGGGYYYYYYGGGG..',
+          '..GGGGYYYYYYGGGG..',
+          '..GGGGGYYYYGGGGG..',
+          '.aaGGGGGGGGGGGGaa.',
+          '.aaGGGGGGGGGGGGaa.',
+          '.aaGGGGGGGGGGGGaa.',
+          '.aaGGGGWWWWGGGGaa.',
+          '.aaGGGWWWWWWGGGaa.',
+          '.aaGGWWWWWWWWGGaa.',
+          '.aaGGWWWWWWWWGGaa.',
+          '.aaGGWWWWWWWWGGaa.',
+          '.aaGGWWWWWWWWGGaa.',
+          '..aGGWWWWWWWWGGa..',
+          '....GGWWWWWWWWGG..',
+          '....GGGWWWWWWGGG..',
+          '.....GGGGGGGGGG...',
+          '....ggg....ggg....',
+          '....ggg....ggg....'
+        ];
+        /* Waving: the raised arm runs straight up beside the body and joins
+           at a full shoulder, and the torso's right edge stays filled all
+           the way down, so the body never looks shaved where the arm lifts. */
+        var FRONT_WAVE = [
+          '....Y..Y..Y..Y..aa..',
+          '....YYYYYYYYYY..aa..',
+          '.....YYYYYYYY...aa..',
+          '.....GGGGGGGG...aa..',
+          '...GGGGGGGGGGGG.aa..',
+          '..GGGGGGGGGGGGGGaa..',
+          '..GLGGGGGGGGGGGGaa..',
+          '..GKKGGGGGGGGKKGaa..',
+          '..GKKGYYYYYYGKKGaa..',
+          '..GGGGYYYYYYGGGGaa..',
+          '..GGGGYYYYYYGGGGaa..',
+          '..GGGGGYYYYGGGGGaa..',
+          '.aaGGGGGGGGGGGGaa...',
+          '.aaGGGGGGGGGGGGGa...',
+          '.aaGGGGGGGGGGGGG....',
+          '.aaGGGGWWWWGGGGG....',
+          '.aaGGGWWWWWWGGGG....',
+          '.aaGGWWWWWWWWGGG....',
+          '.aaGGWWWWWWWWGGG....',
+          '.aaGGWWWWWWWWGGG....',
+          '.aaGGWWWWWWWWGGG....',
+          '..aGGWWWWWWWWGGG....',
+          '....GGWWWWWWWWGG....',
+          '....GGGWWWWWWGGG....',
+          '.....GGGGGGGGGG.....',
+          '....ggg....ggg......',
+          '....ggg....ggg......'
+        ];
+        function makeSprite(map) {
+          var c = document.createElement('canvas');
+          c.width = map[0].length; c.height = map.length;
+          var g = c.getContext('2d');
+          for (var y = 0; y < map.length; y++) {
+            for (var x = 0; x < map[y].length; x++) {
+              var ch = map[y][x];
+              if (ch === '.') continue;
+              // soft shading on the lower/right edge of the green body
+              if (ch === 'G' && (x + 1 >= map[y].length || map[y][x + 1] === '.' ||
+                  y + 1 >= map.length || map[y + 1][x] === '.')) ch = 'g';
+              g.fillStyle = PAL[ch];
+              g.fillRect(x, y, 1, 1);
+            }
+          }
+          return c;
+        }
+        var sprSideA = makeSprite(SIDE_A);
+        var sprSideB = makeSprite(SIDE_B);
+        var sprFront = makeSprite(FRONT);
+        var sprFrontWave = makeSprite(FRONT_WAVE);
+
+        /* tiny 3x5 pixel digits for signposts and the flag */
+        var DIGITS = {
+          '0': ['111','101','101','101','111'],
+          '1': ['010','110','010','010','111'],
+          '2': ['111','001','111','100','111'],
+          '3': ['111','001','111','001','111'],
+          '4': ['101','101','111','001','001'],
+          '5': ['111','100','111','001','111'],
+          '6': ['111','100','111','101','111'],
+          '7': ['111','001','010','010','010'],
+          '8': ['111','101','111','101','111'],
+          '9': ['111','101','111','001','111']
+        };
+        function drawDigits(text, x, y, color) {
+          ctx.fillStyle = color;
+          for (var i = 0; i < text.length; i++) {
+            var d = DIGITS[text[i]];
+            if (!d) continue;
+            for (var ry = 0; ry < 5; ry++)
+              for (var rx = 0; rx < 3; rx++)
+                if (d[ry][rx] === '1') ctx.fillRect(x + i * 4 + rx, y + ry, 1, 1);
+          }
+        }
+
+        /* chunky pixel glyphs for the 2兆日 flag */
+        var GLYPH_CHO = ['...#...', '.#####.', '...#...', '..###..', '.#.#.#.', '#..#..#', '....#..'];
+        var GLYPH_NICHI = ['#####', '#...#', '#...#', '#####', '#...#', '#...#', '#####'];
+        function drawGlyph(map, x, y, scale, color) {
+          ctx.fillStyle = color;
+          for (var ry = 0; ry < map.length; ry++)
+            for (var rx = 0; rx < map[ry].length; rx++)
+              if (map[ry][rx] === '#') ctx.fillRect(x + rx * scale, y + ry * scale, scale, scale);
+        }
+        function drawFlagText(x, y) {
+          drawGlyph(['###', '..#', '###', '#..', '###'], x, y, 2, '#ffffff');      // 2
+          drawGlyph(GLYPH_CHO, x + 9, y - 2, 1, '#ffffff');                          // 兆
+          drawGlyph(GLYPH_NICHI, x + 18, y - 2, 1, '#ffffff');                       // 日
+        }
+
+        /* ================= seasons =================
+           Soft palettes that melt into each other very slowly.
+           Summer start (Jul 27) -> winter finish (Dec 11). */
+        var SEASONS = [
+          { doy: 105, name: 'spring', sky1: [128,196,236], sky2: [182,222,246], sky3: [253,240,244],
+            hillFar: [182,222,186], hillNear: [158,214,168], ground1: [170,222,152], ground2: [132,202,132],
+            path: [248,232,198], tree: [246,178,198], particle: [255,198,216], sun: [255,240,180] },
+          { doy: 196, name: 'summer', sky1: [102,182,234], sky2: [160,216,246], sky3: [232,248,248],
+            hillFar: [150,208,168], hillNear: [122,196,140], ground1: [142,212,142], ground2: [104,190,122],
+            path: [248,232,198], tree: [74,160,102], particle: [255,240,178], sun: [255,236,150] },
+          { doy: 275, name: 'autumn', sky1: [128,190,232], sky2: [186,220,244], sky3: [253,240,220],
+            hillFar: [238,196,152], hillNear: [228,174,128], ground1: [236,198,148], ground2: [220,172,120],
+            path: [246,230,202], tree: [232,140,84], particle: [244,186,128], sun: [255,232,168] },
+          { doy: 345, name: 'winter', sky1: [150,196,228], sky2: [196,226,242], sky3: [242,249,252],
+            hillFar: [196,220,234], hillNear: [216,236,244], ground1: [242,248,251], ground2: [222,238,246],
+            path: [233,240,244], tree: [150,190,175], particle: [255,255,255], sun: [255,244,205] }
+
+        ];
+        var SEASON_CYCLES = 3;       // few, gentle cycles across the whole run
+        var SEASON_START_DOY = 208;  // Jul 27
+        var SEASON_END_DOY = 345;    // Dec 11
+
+        function lerp(a, b, t) { return a + (b - a) * t; }
+        function mix(c1, c2, t) {
+          // quantize to chunky steps so the melt stays in the pixel world
+          var q = function (v) { return Math.round(v / 6) * 6; };
+          return 'rgb(' + q(lerp(c1[0], c2[0], t)) + ',' + q(lerp(c1[1], c2[1], t)) + ',' + q(lerp(c1[2], c2[2], t)) + ')';
+        }
+        var pal = null, seasonName = 'summer';
+        function applySeason(frac) {
+          var total = SEASON_CYCLES * 365 + (SEASON_END_DOY - SEASON_START_DOY);
+          var doy = ((SEASON_START_DOY + frac * total - 1) % 365) + 1;
+          var pts = SEASONS.concat([{ doy: SEASONS[0].doy + 365, ref: SEASONS[0] }]);
+          var a = pts[pts.length - 1], b = pts[0], d = doy;
+          if (d < SEASONS[0].doy) d += 365;
+          for (var i = 0; i < pts.length - 1; i++) {
+            if (d >= pts[i].doy && d < pts[i + 1].doy) { a = pts[i]; b = pts[i + 1]; break; }
+          }
+          var pa = a.ref || a, pb = b.ref || b;
+          var t = (d - a.doy) / (b.doy - a.doy);
+          t = t * t * (3 - 2 * t);
+          pal = {};
+          ['sky1','sky2','sky3','hillFar','hillNear','ground1','ground2','path','tree','particle','sun']
+            .forEach(function (k) { pal[k] = mix(pa[k], pb[k], t); });
+          seasonName = t < 0.5 ? pa.name : pb.name;
+        }
+
+        /* ================= scene pieces ================= */
+        var clouds = [
+          { x: 8,  y: 48, s: 2 }, { x: 58, y: 40, s: 1 }, { x: 84, y: 60, s: 2 },
+          { x: 34, y: 72, s: 1 }, { x: 96, y: 86, s: 1 }
+        ];
+        function drawCloud(x, y, s) {
+          ctx.fillStyle = 'rgba(255,255,255,.95)';
+          ctx.fillRect(x + 2 * s, y, 8 * s, 2 * s);
+          ctx.fillRect(x, y + 2 * s, 12 * s, 2 * s);
+          ctx.fillRect(x + 3 * s, y - 2 * s, 5 * s, 2 * s);
+          ctx.fillStyle = 'rgba(205,232,246,.9)';
+          ctx.fillRect(x + s, y + 4 * s, 10 * s, s);
+        }
+
+        function drawTree(x, baseY, h, foliage, snowy) {
+          ctx.fillStyle = '#8a6544';
+          ctx.fillRect(x + 2, baseY - 4, 2, 4);
+          var rows = [
+            [2, 3], [1, 5], [0, 7], [0, 7], [1, 5]
+          ];
+          var top = baseY - h;
+          ctx.fillStyle = foliage;
+          for (var i = 0; i < rows.length; i++) {
+            ctx.fillRect(x + rows[i][0], top + i * 2, rows[i][1], 2);
+          }
+          if (snowy) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x + 2, top, 3, 1);
+            ctx.fillRect(x + 1, top + 2, 2, 1);
+            ctx.fillRect(x + 4, top + 4, 2, 1);
+          } else {
+            ctx.fillStyle = 'rgba(255,255,255,.35)';
+            ctx.fillRect(x + 1, top + 2, 2, 1);
+            ctx.fillRect(x + 4, top + 5, 2, 1);
+          }
+        }
+
+        // deterministic speckle so the ground texture scrolls with the world
+        function hash(n) {
+          var v = Math.sin(n * 127.1) * 43758.5453;
+          return v - Math.floor(v);
+        }
+
+        var particles = [];
+        for (var pi = 0; pi < 26; pi++) {
+          particles.push({
+            x: Math.random() * W, y: Math.random() * 160,
+            vy: 2.5 + Math.random() * 3.5, ph: Math.random() * 6.28,
+            big: Math.random() > 0.55
+          });
+        }
+        var dust = [];
+
+        /* year signposts */
+        var years = [2000, 2005, 2010, 2015, 2020, 2026];
+        var signs = years.map(function (y) {
+          return { year: y, frac: (Date.UTC(y, 0, 1) - START) / DAY_MS / (TOTAL - 1) };
+        });
+
+        /* ================= state ================= */
+        var state = 'idle'; // idle -> running -> arrived -> future -> ask -> spinning -> won
+        var frac = 0;
+        var scroll = { cloud: 0, hillFar: 0, hillNear: 0, tree: 0, ground: 0 };
+        var kappaX = 24;          // left edge of the sprite, in dots
+        var flagT = 0;            // 0 = flag not yet in sight, 1 = fully in view
+        var signDrift = 0;        // how far the signposts have flowed back after day 10,000
+        var hopStart = -1;
+        var speedNorm = 0;        // 0..1 acceleration level
+        var comboShown = -1;
+        var nextWordAt = 0;
+        var nextHopAt = 0;
+        var milestonesHit = {};
+        var sparks = [];
+        var emitAcc = 0;
+        var megaTimers = [];
+        var wheelRotation = 0;
+        var spinRaf = 0;
+        var timers = [];
+        var runStart = null;
+        var lastT = null;
+        var animT = 0;
+
+        function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+        function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+        /* ================= dopa helpers ================= */
+        (function makeSparkles() {
+          var glyphs = ['✦', '✧', '★', '✦', '✧'];
+          for (var i = 0; i < 42; i++) {
+            var sp = document.createElement('span');
+            sp.textContent = glyphs[i % glyphs.length];
+            sp.style.left = (Math.random() * 96) + '%';
+            sp.style.top = (Math.random() * 62) + '%';
+            sp.style.fontSize = (9 + Math.random() * 13) + 'px';
+            sp.style.animationDelay = (Math.random() * 1.1) + 's';
+            sp.style.animationDuration = (0.7 + Math.random() * 0.9) + 's';
+            sparklesEl.appendChild(sp);
+          }
+        })();
+
+        var WORDS = ['激レア！', 'SSR！', '大当たり！', '確定！', 'フィーバー！', 'ドパドパ！',
+          'キラキラ！', '神引き！', 'やばい！', 'すごい！', '10,000日！', 'UR級！', '爆速！', '天井突破！'];
+        var WORD_COLORS = ['#ff5f8f', '#ffb84d', '#ffe066', '#7ed492', '#6ec6f5', '#b18cff', '#ffffff'];
+        function spawnWord(text, big, container) {
+          if (reduced) return;
+          var host = container || dopaWordsEl;
+          if (host.children.length > 7) return;
+          var w = document.createElement('span');
+          w.className = 'dopa-word';
+          w.textContent = text;
+          w.style.left = (3 + Math.random() * (big ? 36 : 48)) + '%';
+          w.style.top = (35 + Math.random() * 7) + '%';
+          w.style.fontSize = (big ? 30 + Math.random() * 14 : 17 + Math.random() * 13) + 'px';
+          w.style.color = WORD_COLORS[Math.floor(Math.random() * WORD_COLORS.length)];
+          w.style.setProperty('--rot', ((Math.random() - 0.5) * 22) + 'deg');
+          host.appendChild(w);
+          setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 1200);
+        }
+        function doFlash() {
+          if (reduced) return;
+          flashEl.classList.remove('go');
+          void flashEl.getBoundingClientRect();
+          flashEl.classList.add('go');
+        }
+        function shakeFrame() {
+          if (reduced) return;
+          frame.classList.remove('shake');
+          void frame.getBoundingClientRect();
+          frame.classList.add('shake');
+          setTimeout(function () { frame.classList.remove('shake'); }, 560);
+        }
+
+        /* mega counter: 10,000 -> ... -> 2,000,000,000,000 */
+        var MEGA_STEPS = [
+          [10000, null], [100000, '10万日！'], [1000000, '100万日！'], [10000000, null],
+          [100000000, '1億日！！'], [1000000000, '10億日！'], [10000000000, null],
+          [100000000000, '1000億日！！'], [1000000000000, '1兆日！！！'], [2000000000000, '2兆日！！！！']
+        ];
+        function setMega(v) {
+          megaEl.innerHTML = v.toLocaleString('ja-JP') + '<span class="unit">日</span>';
+          megaEl.classList.remove('pop');
+          void megaEl.getBoundingClientRect();
+          megaEl.classList.add('pop');
+        }
+        function finishMega() {
+          megaTimers.forEach(clearTimeout); megaTimers = [];
+          setMega(2000000000000);
+        }
+        function startMega() {
+          megaTimers.forEach(clearTimeout); megaTimers = [];
+          if (reduced) { setMega(2000000000000); return; }
+          MEGA_STEPS.forEach(function (step, i) {
+            megaTimers.push(setTimeout(function () {
+              setMega(step[0]);
+              if (step[1]) spawnWord(step[1], i >= 7);
+              if (i === MEGA_STEPS.length - 1) {
+                doFlash(); shakeFrame(); celebrate(46);
+                spawnWord('目指せ2兆日！', true);
+                if (navigator.vibrate) navigator.vibrate([50, 60, 50, 60, 140]);
+              }
+            }, 240 * i));
+          });
+        }
+
+        function formatDate(d) {
+          // fixed length: month and day are always zero-padded to 2 digits,
+          // so the string width never changes (07月 / 06日, same as 12月 / 16日)
+          var m = ('0' + (d.getUTCMonth() + 1)).slice(-2);
+          var day = ('0' + d.getUTCDate()).slice(-2);
+          return d.getUTCFullYear() + '年' + m + '月' + day + '日';
+        }
+        var dispDay = 1;        // displayed day, eased toward the real value
+        var lastDateText = '', lastCountText = '';
+        function renderCounter() {
+          var day = Math.max(1, Math.min(TOTAL, Math.round(dispDay)));
+          var d = new Date(START + (day - 1) * DAY_MS);
+          var dateText = formatDate(d);
+          if (dateText !== lastDateText) { lastDateText = dateText; dateEl.textContent = dateText; }
+          var countText = day.toLocaleString('ja-JP');
+          if (countText !== lastCountText) {
+            lastCountText = countText;
+            countEl.innerHTML = countText + '<span class="unit">日目</span>';
+          }
+        }
+
+        /* ================= drawing ================= */
+        function draw(dt) {
+          var gy = groundY();
+          var feetY = gy + 24;
+          applySeason(frac);
+
+          /* sky: horizontal bands with dithered seams */
+          var skyBottom = gy + 12;
+          var bands = 14;
+          for (var y = 0; y < skyBottom; y++) {
+            var t = y / skyBottom;
+            var band = Math.min(bands - 1, Math.floor(t * bands));
+            var bt = band / (bands - 1);
+            ctx.fillStyle = bt < 0.55
+              ? mixHex(pal.sky1, pal.sky2, bt / 0.55)
+              : mixHex(pal.sky2, pal.sky3, (bt - 0.55) / 0.45);
+            ctx.fillRect(0, y, W, 1);
+            // dither row at each band seam
+            if (y > 0 && Math.floor((y - 1) / skyBottom * bands) !== band) {
+              ctx.fillStyle = bt < 0.55
+                ? mixHex(pal.sky1, pal.sky2, Math.max(0, bt - 1 / bands) / 0.55)
+                : mixHex(pal.sky2, pal.sky3, Math.max(0, bt - 1 / bands - 0.55) / 0.45);
+              for (var dx = (y % 2); dx < W; dx += 2) ctx.fillRect(dx, y, 1, 1);
+            }
+          }
+
+          /* sun: stepped pixel disc */
+          var sunX = W - 17, sunY = 36;
+          ctx.fillStyle = pal.sun;
+          ctx.fillRect(sunX - 2, sunY - 6, 5, 13);
+          ctx.fillRect(sunX - 4, sunY - 4, 9, 9);
+          ctx.fillRect(sunX - 6, sunY - 2, 13, 5);
+          ctx.fillStyle = 'rgba(255,255,255,.75)';
+          ctx.fillRect(sunX - 3, sunY - 4, 3, 3);
+          if (!reduced && speedNorm > 0.35) {
+            ctx.fillStyle = pal.sun;
+            for (var ray = 0; ray < 8; ray++) {
+              var rang = ray * Math.PI / 4 + Math.floor(animT / 240) * 0.39;
+              var rlen = 10 + (ray % 2) * 3;
+              ctx.fillRect(Math.round(sunX + Math.cos(rang) * rlen),
+                           Math.round(sunY + Math.sin(rang) * rlen), 2, 2);
+            }
+          }
+
+          /* rainbow arc once the fever kicks in */
+          if (!reduced && (speedNorm > 0.3 || state === 'arrived' || state === 'future' ||
+              state === 'ask' || state === 'spinning' || state === 'won')) {
+            var rbColors = ['#ff5f8f', '#ffb84d', '#ffe066', '#7ed492', '#6ec6f5', '#b18cff'];
+            ctx.globalAlpha = 0.42;
+            for (var rb = 0; rb < rbColors.length; rb++) {
+              ctx.fillStyle = rbColors[rb];
+              var rr = 57 - rb * 3;
+              for (var ra = 0; ra <= 36; ra++) {
+                var ang = Math.PI * (ra / 36);
+                var rx2 = Math.round(W / 2 + Math.cos(ang) * rr);
+                var ry2 = Math.round(gy + 18 - Math.sin(ang) * rr * 0.78);
+                if (rx2 >= -2 && rx2 < W && ry2 >= 0) ctx.fillRect(rx2, ry2, 3, 3);
+              }
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          /* clouds drifting slowly */
+          clouds.forEach(function (c) {
+            var cx = ((c.x - scroll.cloud) % (W + 40) + W + 40) % (W + 40) - 20;
+            drawCloud(Math.round(cx), c.y, c.s);
+          });
+
+          /* far hills */
+          ctx.fillStyle = pal.hillFar;
+          for (var x = 0; x < W; x++) {
+            var wx = x + scroll.hillFar;
+            var hh = Math.round((20 + 9 * Math.sin(wx * 0.045) + 6 * Math.sin(wx * 0.013 + 2)) / 2) * 2;
+            ctx.fillRect(x, gy + 10 - hh, 1, hh);
+          }
+          /* near hills */
+          ctx.fillStyle = pal.hillNear;
+          for (var x2 = 0; x2 < W; x2++) {
+            var wx2 = x2 + scroll.hillNear;
+            var hh2 = Math.round((11 + 5 * Math.sin(wx2 * 0.06 + 4) + 3 * Math.sin(wx2 * 0.021)) / 2) * 2;
+            ctx.fillRect(x2, gy + 12 - hh2, 1, hh2);
+          }
+
+          /* trees passing by */
+          var period = 76;
+          var treeOffs = [{ o: 8, h: 15 }, { o: 40, h: 12 }, { o: 62, h: 17 }];
+          var base = -((scroll.tree % period) + period) % period;
+          for (var bx = base - period; bx < W + period; bx += period) {
+            treeOffs.forEach(function (tr) {
+              var tx = Math.round(bx + tr.o);
+              if (tx > -10 && tx < W + 4) drawTree(tx, gy + 13, tr.h, pal.tree, seasonName === 'winter');
+            });
+          }
+
+          /* ground */
+          ctx.fillStyle = pal.ground1;
+          ctx.fillRect(0, gy + 12, W, H - gy - 12);
+          ctx.fillStyle = pal.ground2;
+          ctx.fillRect(0, gy + 12, W, 2);
+          for (var gx = 0; gx < W; gx++) {
+            var worldX = Math.floor(gx + scroll.ground);
+            var r = hash(worldX);
+            if (r > 0.86) {
+              ctx.fillStyle = pal.ground2;
+              ctx.fillRect(gx, gy + 15 + Math.floor(hash(worldX + 500) * (H - gy - 20)), 2, 1);
+            }
+          }
+
+          /* the path the kappa runs on */
+          ctx.fillStyle = pal.path;
+          ctx.fillRect(0, gy + 19, W, 7);
+          ctx.fillStyle = 'rgba(170,125,75,.45)';
+          ctx.fillRect(0, gy + 19, W, 1);
+          ctx.fillRect(0, gy + 25, W, 1);
+          ctx.fillStyle = 'rgba(255,255,255,.85)';
+          var dashOff = Math.floor(scroll.ground) % 16;
+          for (var ddx = -dashOff; ddx < W; ddx += 16) ctx.fillRect(ddx, gy + 22, 7, 1);
+
+          /* scattered tufts and flowers across the foreground grass */
+          for (var row = 0; row < 4; row++) {
+            var rowY = gy + 32 + row * Math.max(6, Math.floor((H - gy - 42) / 4));
+            if (rowY > H - 8) break;
+            var fScroll = scroll.ground * (1.15 + row * 0.12);
+            for (var tx2 = 0; tx2 < W; tx2++) {
+              var twx = Math.floor(tx2 + fScroll) + row * 977;
+              var tr2 = hash(twx);
+              if (tr2 > 0.93) {
+                ctx.fillStyle = pal.ground2;
+                ctx.fillRect(tx2, rowY, 1, 3);
+                ctx.fillRect(tx2 - 1, rowY + 1, 1, 2);
+                ctx.fillRect(tx2 + 1, rowY + 1, 1, 2);
+                if (tr2 > 0.972 && seasonName !== 'winter') {
+                  ctx.fillStyle = pal.particle;
+                  ctx.fillRect(tx2 - 1, rowY - 2, 3, 2);
+                }
+              }
+            }
+          }
+
+          /* foreground flowers / snow lumps along the bottom */
+          var fPeriod = 34;
+          var fBase = -((scroll.ground * 1.35 % fPeriod) + fPeriod) % fPeriod;
+          for (var fx = fBase - fPeriod; fx < W + fPeriod; fx += fPeriod) {
+            var fxx = Math.round(fx + 6);
+            if (seasonName === 'winter') {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(fxx, H - 4, 7, 2);
+              ctx.fillRect(fxx + 2, H - 6, 3, 2);
+            } else {
+              ctx.fillStyle = pal.ground2;
+              ctx.fillRect(fxx + 2, H - 6, 1, 6);
+              ctx.fillRect(fxx + 7, H - 5, 1, 5);
+              ctx.fillStyle = pal.particle;
+              ctx.fillRect(fxx + 1, H - 8, 3, 3);
+              ctx.fillRect(fxx + 6, H - 7, 3, 3);
+              ctx.fillStyle = '#fff6d8';
+              ctx.fillRect(fxx + 2, H - 7, 1, 1);
+              ctx.fillRect(fxx + 7, H - 6, 1, 1);
+            }
+          }
+
+          /* year signposts: planted in the ground, never dragged along
+             with the kappa. Their position is anchored to the kappa's
+             fixed running mark (24), not to kappaX, so when the kappa
+             walks on toward the 2-trillion-day flag the 2026 signpost stays
+             where it was planted and flows backward with the scenery
+             (signDrift) until it leaves the screen. */
+          signs.forEach(function (s) {
+            var sx = Math.round(24 + 10 + (s.frac - frac) * W * 3.1 - signDrift);
+            if (sx < -22 || sx > W + 6) return;
+            var passed = frac >= s.frac;
+            ctx.fillStyle = '#a97c50';
+            ctx.fillRect(sx + 8, gy - 3, 2, 23);
+            ctx.fillStyle = passed ? '#e2607e' : '#fff8ec';
+            ctx.fillRect(sx, gy - 13, 19, 10);
+            ctx.fillStyle = passed ? '#c93f63' : '#a97c50';
+            ctx.fillRect(sx, gy - 13, 19, 1);
+            ctx.fillRect(sx, gy - 4, 19, 1);
+            ctx.fillRect(sx, gy - 13, 1, 10);
+            ctx.fillRect(sx + 18, gy - 13, 1, 10);
+            drawDigits(String(s.year), sx + 2, gy - 11, passed ? '#ffffff' : '#8a5a3b');
+          });
+
+          /* 2-trillion-day flag: nowhere to be seen during the run. Only after
+             the 10,000th day, past the 2026 signpost, does it first slide
+             in from the right as the kappa walks on toward it. */
+          if (flagT > 0) {
+            var flagEase = flagT * flagT * (3 - 2 * flagT);
+            var flagScale = 0.82 + 0.18 * flagEase;
+            var flagX = Math.round(lerp(W + 8, W - 48, flagEase));
+            var poleH = Math.round(38 * flagScale);
+            var clothW = Math.round(40 * flagScale);
+            var clothH = Math.round(14 * flagScale);
+            ctx.fillStyle = '#8a6544';
+            ctx.fillRect(flagX, feetY - poleH, 2, poleH);
+            ctx.fillStyle = '#d9a441';
+            ctx.fillRect(flagX - 1, feetY - poleH - 3, 4, 3);
+            for (var cx2 = 0; cx2 < clothW; cx2++) {
+              var wave = Math.round(Math.sin(animT * 0.006 + cx2 * 0.45) * 1.4 * flagT);
+              var taper = Math.round((cx2 / clothW) * 3 * flagScale);
+              ctx.fillStyle = ['#ff5f8f', '#ffb84d', '#ffe066', '#7ed492', '#6ec6f5', '#b18cff'][Math.floor(cx2 / 5) % 6];
+              ctx.fillRect(flagX + 2 + cx2, feetY - poleH + wave + taper, 1, clothH - taper * 2);
+            }
+            if (flagT > 0.55) {
+              drawFlagText(flagX + 8, feetY - poleH + 4);
+            }
+          }
+
+          /* seasonal particles: petals / sparkles / leaves / snow */
+          ctx.fillStyle = pal.particle;
+          particles.forEach(function (p) {
+            if (!reduced) {
+              p.y += p.vy * dt * (1 + speedNorm * 1.4);
+              p.x += Math.sin(animT * 0.001 + p.ph) * 2.2 * dt - (state === 'running' ? (2 + 16 * speedNorm) * dt : 0);
+              if (p.y > gy + 16) { p.y = -3; p.x = Math.random() * (W + 16); }
+              if (p.x < -4) p.x = W + 3;
+            }
+            var px = Math.round(p.x), py = Math.round(p.y);
+            if (seasonName === 'spring') ctx.fillRect(px, py, 2, 1);
+            else if (seasonName === 'summer') { ctx.fillRect(px, py, 1, 1); if (p.big) ctx.fillRect(px - 1, py, 3, 1); }
+            else ctx.fillRect(px, py, p.big ? 2 : 1, p.big ? 2 : 1);
+          });
+
+          /* speed lines when really moving */
+          if (!reduced && speedNorm > 0.28 && (state === 'running' || state === 'future')) {
+            ctx.fillStyle = 'rgba(255,255,255,.55)';
+            for (var sli = 0; sli < 14; sli++) {
+              var sly = Math.round(hash(sli * 13.7 + Math.floor(animT / 110)) * (gy + 18)) + 8;
+              var slx = W - Math.round((animT * (0.22 + speedNorm * 0.55) + sli * 41) % (W + 50));
+              ctx.fillRect(slx, sly, Math.round(7 + speedNorm * 17), 1);
+            }
+          }
+
+          /* flying sparks, coins and hearts */
+          sparks = sparks.filter(function (sp) { return sp.life > 0; });
+          sparks.forEach(function (sp) {
+            sp.life -= dt;
+            sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+            if (sp.kind === 'coin') sp.vy += 26 * dt;
+            ctx.globalAlpha = Math.max(0, Math.min(1, sp.life * 1.6));
+            var sx3 = Math.round(sp.x), sy3 = Math.round(sp.y);
+            if (sp.kind === 'coin') {
+              ctx.fillStyle = '#ffd94d'; ctx.fillRect(sx3, sy3, 3, 3);
+              ctx.fillStyle = '#a97c1e'; ctx.fillRect(sx3 + 1, sy3 + 1, 1, 1);
+            } else if (sp.kind === 'heart') {
+              ctx.fillStyle = '#ff5f8f';
+              ctx.fillRect(sx3, sy3, 2, 2); ctx.fillRect(sx3 + 3, sy3, 2, 2);
+              ctx.fillRect(sx3, sy3 + 2, 5, 2); ctx.fillRect(sx3 + 1, sy3 + 4, 3, 1);
+              ctx.fillRect(sx3 + 2, sy3 + 5, 1, 1);
+            } else {
+              ctx.fillStyle = sp.color;
+              ctx.fillRect(sx3 - 1, sy3, 3, 1); ctx.fillRect(sx3, sy3 - 1, 1, 3);
+            }
+          });
+          ctx.globalAlpha = 1;
+
+          /* dust puffs at the kappa's feet */
+          dust = dust.filter(function (d) { return d.life > 0; });
+          dust.forEach(function (d) {
+            d.life -= dt; d.x -= 5 * dt; d.y -= 1.5 * dt;
+            ctx.globalAlpha = Math.max(0, Math.min(0.75, d.life));
+            ctx.fillStyle = '#fff6e0';
+            ctx.fillRect(Math.round(d.x), Math.round(d.y), d.s, d.s);
+          });
+          ctx.globalAlpha = 1;
+
+          /* the kappa: small in the big sky */
+          var bob = 0, hop = 0, sway = 0;
+          var sprite = sprSideB;
+          if (state === 'running' || state === 'future') {
+            // dashing walk: steps get frantic as the speed builds
+            var stepMs = state === 'future' ? 240 : Math.round(380 / (1 + 2.6 * speedNorm));
+            var step = Math.floor(animT / stepMs) % 2;
+            sprite = step ? sprSideA : sprSideB;
+            bob = step ? -(1 + Math.round(speedNorm * 1.6)) : 0;
+            sway = step ? 1 : -1;
+          } else if (state === 'ask' || state === 'spinning' || state === 'won') {
+            sprite = Math.floor(animT / 320) % 2 ? sprFrontWave : sprFront;
+            bob = Math.floor(animT / 320) % 2 ? -1 : 0;
+          }
+          if (hopStart >= 0) {
+            var hp = (animT - hopStart) / 1000;
+            if (hp >= 1) hopStart = -1;
+            else hop = -Math.round(Math.abs(Math.sin(hp * Math.PI * 2)) * 7 * (1 - hp * 0.4));
+          }
+          var kx = Math.round(kappaX);
+          var ky = feetY - sprite.height + bob + hop;
+          // shadow
+          ctx.fillStyle = 'rgba(35,70,50,.28)';
+          var shW = hop < -3 ? 10 : 15;
+          // shadow stays centered on the body, not on the wider waving sprite
+          ctx.fillRect(kx + 9 - Math.round(shW / 2), feetY + 1, shW, 2);
+          if (!reduced && speedNorm > 0.32 && state === 'running') {
+            // afterimages trailing behind the dash
+            ctx.globalAlpha = 0.13;
+            ctx.drawImage(sprite, kx - 13, ky);
+            ctx.globalAlpha = 0.26;
+            ctx.drawImage(sprite, kx - 7, ky);
+            ctx.globalAlpha = 1;
+          }
+          if (sway !== 0) {
+            // upper body rocks over the little feet, which stay planted
+            ctx.drawImage(sprite, 0, 0, sprite.width, 24, kx + sway, ky, sprite.width, 24);
+            ctx.drawImage(sprite, 0, 24, sprite.width, sprite.height - 24, kx, ky + 24, sprite.width, sprite.height - 24);
+          } else {
+            ctx.drawImage(sprite, kx, ky);
+          }
+        }
+
+        // pal values are rgb() strings; blend two of them for sky bands
+        function parseRgb(s) {
+          var m = s.match(/\d+/g);
+          return [ +m[0], +m[1], +m[2] ];
+        }
+        function mixHex(a, b, t) { return mix(parseRgb(a), parseRgb(b), t); }
+
+        /* ================= confetti (pixel squares) ================= */
+        var COLORS = ['#e2607e', '#f28ba4', '#f2a65a', '#7ed492', '#d9a441', '#57bd72', '#6ec6f5', '#b18cff', '#ffe066', '#ff5f8f'];
+        function celebrate(n) {
+          burst.innerHTML = '';
+          for (var i = 0; i < n; i++) {
+            var piece = document.createElement('span');
+            piece.className = 'piece' + (Math.random() > 0.62 ? ' coin' : '');
+            var size = 7 + Math.random() * 9;
+            piece.style.width = size + 'px';
+            piece.style.height = (Math.random() > 0.5 ? size : size * 0.45) + 'px';
+            piece.style.left = (Math.random() * 100) + 'vw';
+            piece.style.background = COLORS[i % COLORS.length];
+            piece.style.setProperty('--sway', ((Math.random() - 0.5) * 140) + 'px');
+            piece.style.setProperty('--spin', ((Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360)) + 'deg');
+            piece.style.animationDuration = (2.1 + Math.random() * 2.0) + 's';
+            piece.style.animationDelay = (Math.random() * 0.9) + 's';
+            burst.appendChild(piece);
+          }
+          setTimeout(function () { burst.innerHTML = ''; }, 6500);
+        }
+
+        /* ================= roulette ================= */
+        var GIFTS = [
+          { label: '5億円', prize: '5億円', sub: '現金でドーン！', rarity: 'UR', weight: 3, color: '#ff5f8f' },
+          { label: '花束', prize: '花束', sub: 'どっさり', rarity: 'N', weight: 9, color: '#f2789a' },
+          { label: 'ビアードパパ', prize: 'ビアードパパ', sub: '1ヶ月食べ放題', rarity: 'SR', weight: 13, color: '#d9a441' },
+          { label: '駄菓子164袋', prize: '駄菓子164袋', sub: '大人買い', rarity: 'N', weight: 12, color: '#f2a65a' },
+          { label: '世界一周旅行', prize: '世界一周旅行', sub: 'ファーストクラスで', rarity: 'SSR', weight: 6, color: '#5b8def' },
+          { label: 'カッパぬいぐるみ', prize: 'カッパのぬいぐるみ', sub: '相棒が増える', rarity: 'R', weight: 14, color: '#57bd72' },
+          { label: 'スタバ1年分', prize: 'スタバ', sub: '1年分飲み放題', rarity: 'SR', weight: 11, color: '#2e8b6e' },
+          { label: '千疋屋のゼリー', prize: '千疋屋のゼリー', sub: '詰め合わせ', rarity: 'R', weight: 14, color: '#6ec6f5' },
+          { label: '2兆日分の幸運', prize: '2兆日分の幸運', sub: '一生分どころじゃない', rarity: 'SSR', weight: 6, color: '#9b5de5' },
+          { label: '肩もみ券100枚', prize: '旦那の肩もみ券', sub: '100枚', rarity: 'R', weight: 12, color: '#e2607e' }
+        ];
+        function pickGift() {
+          var total = 0, i;
+          for (i = 0; i < GIFTS.length; i++) total += GIFTS[i].weight;
+          var r = Math.random() * total;
+          for (i = 0; i < GIFTS.length; i++) {
+            r -= GIFTS[i].weight;
+            if (r < 0) return i;
+          }
+          return GIFTS.length - 1;
+        }
+        var SEG = 360 / GIFTS.length;
+
+        (function buildWheel() {
+          // low-res canvas disc: every segment edge is made of chunky dots
+          var S = 144, c = document.createElement('canvas');
+          c.width = S; c.height = S;
+          var g = c.getContext('2d');
+          var img = g.createImageData(S, S);
+          var cols = GIFTS.map(function (gift) {
+            var n = parseInt(gift.color.slice(1), 16);
+            return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+          });
+          for (var y = 0; y < S; y++) {
+            for (var x = 0; x < S; x++) {
+              var dx = x - S / 2 + 0.5, dy = y - S / 2 + 0.5;
+              var r = Math.sqrt(dx * dx + dy * dy);
+              var idx = (y * S + x) * 4;
+              if (r > S / 2 - 1) continue;
+              var col;
+              if (r > S / 2 - 7) col = [255, 255, 255];           // white rim
+              else if (r > S / 2 - 9) col = [201, 63, 99];        // rose pinstripe
+              else {
+                var ang = Math.atan2(dy, dx) * 180 / Math.PI + 90 + SEG / 2;
+                var seg = Math.floor(((ang % 360) + 360) % 360 / SEG);
+                col = cols[seg].slice();
+                if ((x + y) % 2 === 0 && r > S * 0.36) {           // dithered shading
+                  col = col.map(function (v) { return Math.round(v * 0.9); });
+                }
+              }
+              img.data[idx] = col[0]; img.data[idx + 1] = col[1];
+              img.data[idx + 2] = col[2]; img.data[idx + 3] = 255;
+            }
+          }
+          g.putImageData(img, 0, 0);
+          wheel.appendChild(c);
+          GIFTS.forEach(function (gift, i) {
+            var lab = document.createElement('div');
+            lab.className = 'seg-label';
+            lab.style.transform = 'rotate(' + (i * SEG - 90) + 'deg)';
+            var span = document.createElement('span');
+            span.innerHTML = gift.label + '<span class="rar">' + gift.rarity + '</span>';
+            lab.appendChild(span);
+            wheel.appendChild(lab);
+          });
+        })();
+
+        /* ================= state machine ================= */
+        function goAsk() {
+          if (state !== 'future') return;
+          state = 'ask';
+          finishMega();
+          document.body.classList.add('ask');
+          spawnWord('SSR確定！？', true);
+          if (navigator.vibrate) navigator.vibrate(30);
+        }
+        function goFuture() {
+          if (state !== 'arrived') return;
+          state = 'future';
+          document.body.classList.add('future');
+          startMega();
+          later(goAsk, reduced ? 60 : FUTURE_RUN);
+        }
+        function arrive() {
+          state = 'arrived';
+          frac = 1;
+          dispDay = TOTAL;
+          renderCounter();
+          document.body.classList.add('arrived');
+          countEl.classList.add('pop');
+          hopStart = animT;
+          speedNorm = 0;
+          gaugeEl.classList.add('max');
+          gaugeLabel.textContent = 'ドパゲージMAX!!';
+          comboEl.textContent = '1,000コンボ';
+          doFlash(); shakeFrame();
+          celebrate(95);
+          spawnWord('確定！！', true);
+          setTimeout(function () { spawnWord('大当たり！！', true); }, 320);
+          setTimeout(function () { spawnWord('10,000日！！', true); }, 640);
+          if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 160]);
+          later(goFuture, reduced ? 60 : PAUSE);
+        }
+        function spin() {
+          if (state !== 'ask') return;
+          state = 'spinning';
+          roulette.classList.add('show');
+          roulette.classList.remove('won');
+          teaseEl.classList.remove('hot');
+          teaseEl.textContent = 'SSR確定！？　何が出るかな';
+          var giftIndex = pickGift();
+          var gift = GIFTS[giftIndex];
+          var targetMod = ((-giftIndex * SEG) % 360 + 360) % 360;
+          var delta = ((targetMod - (wheelRotation % 360)) % 360 + 360) % 360;
+          var jitter = Math.random() * 20 - 10;
+          var totalDeg = 360 * 7 + delta + jitter;
+          var fromDeg = wheelRotation;
+          if (reduced) {
+            wheelRotation = fromDeg + totalDeg;
+            wheel.style.transition = 'none';
+            wheel.style.transform = 'rotate(' + wheelRotation + 'deg)';
+            later(function () { win(gift); }, 300);
+            return;
+          }
+          var duration = 5600;
+          var spinStart = null;
+          var lastWordAt = 0;
+          function frameSpin(t) {
+            if (state !== 'spinning') return;
+            if (spinStart === null) spinStart = t;
+            var elapsed = t - spinStart - 420; // a beat of anticipation first
+            if (elapsed < 0) { spinRaf = requestAnimationFrame(frameSpin); return; }
+            var pr = Math.min(elapsed / duration, 1);
+            var eased = 1 - Math.pow(1 - pr, 3.4);
+            wheelRotation = fromDeg + totalDeg * eased;
+            wheel.style.transform = 'rotate(' + wheelRotation + 'deg)';
+            var remain = totalDeg * (1 - eased);
+            if (pr < 0.3) teaseEl.textContent = '回ってる回ってる！';
+            else if (pr < 0.62) teaseEl.textContent = '激レア来い来い…！';
+            else if (remain > SEG * 1.6) teaseEl.textContent = 'あと少し…！';
+            else { teaseEl.textContent = 'あと1マス…！'; teaseEl.classList.add('hot'); }
+            if (t - lastWordAt > 780 && pr < 0.85) {
+              lastWordAt = t;
+              spawnWord(WORDS[Math.floor(Math.random() * WORDS.length)], false, roulette);
+            }
+            if (pr >= 1) { win(gift); return; }
+            spinRaf = requestAnimationFrame(frameSpin);
+          }
+          wheel.style.transition = 'none';
+          spinRaf = requestAnimationFrame(frameSpin);
+        }
+        function win(gift) {
+          if (state !== 'spinning') return;
+          state = 'won';
+          rarityBadge.textContent = gift.rarity;
+          rarityBadge.className = 'rarity-badge r-' + gift.rarity;
+          prizeText.innerHTML = gift.prize + '<span class="sub">' + gift.sub + '</span>';
+          teaseEl.classList.remove('hot');
+          teaseEl.textContent = gift.rarity === 'UR' ? 'UR！！！　激レア中の激レア！！' : '確定！！';
+          roulette.classList.add('won');
+          var confetti = gift.rarity === 'UR' ? 170 : gift.rarity === 'SSR' ? 130 :
+                         gift.rarity === 'SR' ? 95 : 70;
+          celebrate(confetti);
+          doFlash(); shakeFrame();
+          spawnWord(gift.rarity + '！！', true, roulette);
+          if (gift.rarity === 'UR' || gift.rarity === 'SSR') spawnWord('神引き！！', true, roulette);
+          if (navigator.vibrate) navigator.vibrate([60, 80, 60, 80, 200]);
+        }
+        function start() {
+          clearTimers();
+          document.body.classList.remove('arrived', 'future', 'ask', 'fever');
+          roulette.classList.remove('show', 'won');
+          cancelAnimationFrame(spinRaf);
+          wheelRotation = 0;
+          wheel.style.transition = 'none';
+          wheel.style.transform = 'rotate(0deg)';
+          gaugeEl.classList.remove('max');
+          gaugeFill.style.width = '0%';
+          gaugeLabel.textContent = 'ドパゲージ';
+          comboEl.textContent = '0コンボ';
+          comboShown = -1;
+          speedNorm = 0;
+          milestonesHit = {};
+          sparks = [];
+          dopaWordsEl.innerHTML = '';
+          megaTimers.forEach(clearTimeout); megaTimers = [];
+          megaEl.innerHTML = '10,000<span class="unit">日</span>';
+          teaseEl.classList.remove('hot');
+          teaseEl.textContent = 'SSR確定！？　何が出るかな';
+          countEl.classList.remove('pop');
+          burst.innerHTML = '';
+          frac = 0;
+          dispDay = 1;
+          kappaX = 24;
+          flagT = 0;
+          signDrift = 0;
+          hopStart = -1;
+          dust = [];
+          renderCounter();
+          state = 'running';
+          runStart = null;
+          if (reduced) { arrive(); }
+        }
+
+        /* ================= main loop ================= */
+        var dustTimer = 0;
+        function loop(t) {
+          requestAnimationFrame(loop);
+          if (lastT === null) lastT = t;
+          var dtMs = Math.min(100, t - lastT);
+          if (dtMs < 15) return; // ~60fps so the counter and sway move smoothly
+          lastT = t;
+          var dt = dtMs / 1000;
+          animT += dtMs;
+
+          if (state === 'running') {
+            if (runStart === null) runStart = animT;
+            var elapsed = animT - runStart - HOLD;
+            if (elapsed >= 0 && !reduced) {
+              var p = Math.min(elapsed / RUN, 1);
+              // starts brisk, then keeps accelerating to the finish
+              frac = 0.62 * p + 0.38 * p * p * p;
+              speedNorm = p * p;
+              var targetDay = 1 + frac * (TOTAL - 1);
+              dispDay += (targetDay - dispDay) * Math.min(1, dt * 14);
+              if (Math.abs(targetDay - dispDay) < 0.6) dispDay = targetDay;
+              renderCounter();
+              gaugeFill.style.width = (frac * 100).toFixed(1) + '%';
+              var combo = Math.floor(dispDay / 10);
+              if (combo !== comboShown) {
+                comboShown = combo;
+                comboEl.textContent = combo.toLocaleString('ja-JP') + 'コンボ';
+              }
+              var MILESTONES = [
+                [1000, '1,000日！'], [3000, '3,000日！'], [5000, '5,000日！半分！'],
+                [7777, '7,777日！ゾロ目！'], [9000, '9,000日！'], [9999, 'あと1日…！']
+              ];
+              MILESTONES.forEach(function (m) {
+                if (dispDay >= m[0] && !milestonesHit[m[0]]) {
+                  milestonesHit[m[0]] = true;
+                  spawnWord(m[1], true);
+                  if (m[0] === 7777) { doFlash(); celebrate(26); }
+                }
+              });
+              if (p >= 1) arrive();
+            }
+          }
+
+          var feverOn = !reduced && ((state === 'running' && speedNorm > 0.3) ||
+            state === 'future' || state === 'ask' || state === 'spinning' || state === 'won');
+          if (feverOn !== document.body.classList.contains('fever')) {
+            document.body.classList.toggle('fever', feverOn);
+          }
+          if (!reduced && animT >= nextWordAt &&
+              (state === 'running' || state === 'future' || state === 'ask')) {
+            nextWordAt = animT + (state === 'running' ? (speedNorm > 0.3 ? 520 : 980) : 1500);
+            if (state === 'running' && runStart !== null && animT - runStart > HOLD) {
+              spawnWord(WORDS[Math.floor(Math.random() * WORDS.length)], speedNorm > 0.55);
+            } else if (state !== 'running') {
+              spawnWord(WORDS[Math.floor(Math.random() * WORDS.length)], false);
+            }
+          }
+          if (!reduced && (state === 'ask' || state === 'won') && animT >= nextHopAt) {
+            nextHopAt = animT + 1700;
+            hopStart = animT;
+          }
+
+          var moving = (state === 'running' && runStart !== null && animT - runStart > HOLD) || state === 'future';
+          if (moving && !reduced) {
+            var speed = state === 'future' ? 1.7 : 1 + 3.4 * speedNorm;
+            scroll.cloud += 1.6 * speed * dt;
+            scroll.hillFar += 3.2 * speed * dt;
+            scroll.hillNear += 5.4 * speed * dt;
+            scroll.tree += 7.5 * speed * dt;
+            scroll.ground += 13.5 * speed * dt;
+            // sparks and coins fly off the kappa as it speeds up
+            emitAcc += dt * (state === 'future' ? 14 : 5 + 46 * speedNorm);
+            while (emitAcc >= 1) {
+              emitAcc -= 1;
+              var kind = Math.random() > 0.72 ? 'coin' : 'star';
+              sparks.push({
+                kind: kind,
+                x: kappaX + 2 + Math.random() * 16,
+                y: groundY() + 2 + Math.random() * 20,
+                vx: -(14 + Math.random() * 30) * (0.5 + speedNorm),
+                vy: -(4 + Math.random() * 16),
+                life: 0.55 + Math.random() * 0.5,
+                color: WORD_COLORS[Math.floor(Math.random() * WORD_COLORS.length)]
+              });
+            }
+            dustTimer -= dt;
+            if (dustTimer <= 0) {
+              dustTimer = 0.62 / (1 + 2.2 * speedNorm);
+              dust.push({
+                x: kappaX + 3 + Math.random() * 6,
+                y: groundY() + 22 + Math.random() * 2,
+                s: Math.random() > 0.5 ? 2 : 1,
+                life: 0.7
+              });
+            }
+          } else if (!reduced) {
+            scroll.cloud += 0.8 * dt; // sky keeps drifting even at rest
+            if (state === 'ask' || state === 'won') {
+              emitAcc += dt * 2.4;
+              while (emitAcc >= 1) {
+                emitAcc -= 1;
+                sparks.push({
+                  kind: Math.random() > 0.45 ? 'heart' : 'star',
+                  x: kappaX - 4 + Math.random() * 28,
+                  y: groundY() - 6 + Math.random() * 8,
+                  vx: (Math.random() - 0.5) * 5,
+                  vy: -(7 + Math.random() * 7),
+                  life: 1.1 + Math.random() * 0.7,
+                  color: '#ffe066'
+                });
+              }
+            }
+          }
+
+          // kappa + flag glide between their marks, in whole dots
+          var targetKappaX = state === 'ask' || state === 'spinning' || state === 'won'
+            ? W / 2 - 9
+            : state === 'future' ? 44 : 24;
+          var kStep = 26 * dt;
+          if (Math.abs(targetKappaX - kappaX) <= kStep) kappaX = targetKappaX;
+          else kappaX += Math.sign(targetKappaX - kappaX) * kStep;
+          var targetFlagT = (state === 'future' || state === 'ask' || state === 'spinning' || state === 'won') ? 1 : 0;
+          if (reduced) flagT = targetFlagT;
+          else flagT += Math.max(-dt / 2.4, Math.min(dt / 2.4, targetFlagT - flagT));
+
+          // Once frac stops at day 10,000, the planted signposts keep
+          // receding as the kappa walks on: at the pace they passed by
+          // during the run, slowed to the future walk's speed, so the
+          // 2026 signpost flows off the left edge just as the kappa
+          // turns around. It keeps drifting through ask/spinning/won
+          // only until it is fully off screen, which also covers a
+          // tap-skip straight past the future walk.
+          if (targetFlagT === 1) {
+            if (reduced) signDrift = 46;
+            else if (signDrift < 46) signDrift = Math.min(46, signDrift + 17 * dt);
+          }
+
+          draw(dt);
+        }
+
+        // Tap to skip ahead through the run; the gift button starts the roulette.
+        document.addEventListener('click', function (e) {
+          if (e.target === againBtn || e.target === resultAgainBtn || e.target === respinBtn) return;
+          if (giftBtn.contains(e.target)) return;
+          if (state === 'running') { clearTimers(); arrive(); }
+          else if (state === 'arrived') { clearTimers(); goFuture(); }
+          else if (state === 'future') { clearTimers(); goAsk(); }
+        });
+        giftBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          spin();
+        });
+        againBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          start();
+        });
+        resultAgainBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          start();
+        });
+        respinBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (state !== 'won') return;
+          state = 'ask';
+          spin();
+        });
+
+        renderCounter();
+        applySeason(0);
+        requestAnimationFrame(loop);
+        later(start, 450);
+      })();
+    </script>
+  </body>
+</html>
