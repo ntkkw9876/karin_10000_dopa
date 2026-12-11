@@ -50,8 +50,9 @@
       /* ---------- HUD: date + day counter ---------- */
       .hud {
         position: absolute; z-index: 3;
-        top: calc(30px + env(safe-area-inset-top, 0px));
-        left: 12px; right: 100px;
+        top: calc(88px + env(safe-area-inset-top, 0px));
+        left: 18px; right: 100px;
+        transition: top .45s ease;
         max-width: 330px;
         text-align: center;
         pointer-events: none;
@@ -94,7 +95,8 @@
       .again {
         appearance: none; cursor: pointer;
         position: absolute; z-index: 5;
-        top: calc(30px + env(safe-area-inset-top, 0px)); right: 12px;
+        top: calc(88px + env(safe-area-inset-top, 0px)); right: 16px;
+        transition: top .45s ease;
         font: inherit; font-size: 12px; font-weight: 800; letter-spacing: .12em;
         color: var(--ink);
         background: rgba(255, 250, 240, .92);
@@ -127,7 +129,7 @@
       /* ---------- speech bubble: just above the kappa's head ---------- */
       .bubble {
         position: absolute; z-index: 4;
-        top: calc(58dvh - 118px); left: 50%;
+        top: calc(58dvh - 96px); left: 50%;
         width: max-content;
         transform: translate(-50%, 8px);
         max-width: 92%;
@@ -396,7 +398,7 @@
         .sky-message { top: calc(96px + env(safe-area-inset-top, 0px)); padding: 8px 14px 10px; }
         .congrats { font-size: min(5.6vw, 25px); line-height: 1.3; }
         .aim { margin-top: 4px; font-size: 19px; }
-        .bubble { top: calc(58dvh - 80px); font-size: 14px; padding: 8px 12px; }
+        .bubble { top: calc(58dvh - 68px); font-size: 14px; padding: 8px 12px; }
         .wheel-wrap { width: min(70vw, 290px); }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -430,29 +432,150 @@
       }
       .frame.zoomPulse { animation: zoomPulse .7s steps(7) both; }
       @keyframes zoomPulse { 0%{transform:scale(1)} 40%{transform:scale(1.035)} 100%{transform:scale(1)} }
-      .gauge {
+      /* gauge stack: dopa / awakening / expectation + trust */
+      .gauges {
         position: absolute; z-index: 7; top: 0; left: 0; right: 0;
-        height: calc(20px + env(safe-area-inset-top, 0px));
-        padding-top: env(safe-area-inset-top, 0px);
-        background: rgba(20,24,60,.72);
+        padding: calc(5px + env(safe-area-inset-top, 0px)) 12px 5px;
+        background: rgba(20,24,60,.8);
         border-bottom: 3px solid rgba(255,255,255,.55);
-        display: flex; align-items: center; gap: 8px;
-        padding-left: 10px; padding-right: 10px;
         pointer-events: none;
       }
-      .gauge .g-label { font-size: 11px; font-weight: 900; letter-spacing: .12em; color: #ffe066;
-        text-shadow: 1px 1px 0 #8f2c47; white-space: nowrap; }
+      .gauge { display: flex; align-items: center; gap: 8px; height: 16px; }
+      .gauge .g-label { font-size: 11px; font-weight: 900; letter-spacing: .1em; color: #ffe066;
+        text-shadow: 1px 1px 0 #8f2c47; white-space: nowrap; min-width: 5.6em; }
       .gauge .g-track { flex: 1; height: 10px; background: rgba(255,255,255,.22);
         border: 2px solid rgba(255,255,255,.7); overflow: hidden; }
       .gauge .g-fill { display: block; height: 100%; width: 0%;
         background: linear-gradient(90deg,#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff);
         background-size: 200% 100%; animation: rainbowSlide 1.2s linear infinite; }
+      #awakenFill { background: linear-gradient(90deg,#ffb84d,#ffe066,#fff3b0); }
+      #expectFill { background: linear-gradient(90deg,#ff8a3d,#ff3d5e); }
       .gauge.max .g-fill { width: 100% !important; }
+      #awakenGauge.max #awakenFill {
+        background: linear-gradient(90deg,#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff,#ff5f8f);
+        background-size: 220% 100%; animation: rainbowSlide .8s linear infinite; }
       .gauge .g-combo { font-size: 11px; font-weight: 900; color: #fff; white-space: nowrap;
-        font-variant-numeric: tabular-nums; min-width: 6.6em; text-align: right;
+        font-variant-numeric: tabular-nums; min-width: 6.4em; text-align: right;
         text-shadow: 1px 1px 0 rgba(201,63,99,.9); }
       .gauge.max .g-label { color: #fff; animation: maxBlink .5s steps(2) infinite alternate; }
       @keyframes maxBlink { from { opacity: 1; } to { opacity: .45; } }
+      .trust-row { height: 15px; text-align: center; font-size: 11.5px; font-weight: 900;
+        letter-spacing: .18em; color: #cfe8ff; }
+      .trust-row b { color: #ffe066; }
+      .trust-row.hot b { color: #ff6b6b; animation: maxBlink .35s steps(2) infinite alternate; }
+      body.arrived .gauge.extra, body.arrived .trust-row { display: none; }
+      body.arrived .hud { top: calc(36px + env(safe-area-inset-top, 0px)); }
+      body.arrived .again { top: calc(36px + env(safe-area-inset-top, 0px)); }
+
+      /* pachinko frame lamps around the screen edge */
+      .lights { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+      .lamp { position: absolute; width: 9px; height: 9px; border-radius: 50%;
+        transform: translate(-50%, -50%);
+        animation: lampBlink .55s steps(2) infinite alternate;
+        box-shadow: 0 0 8px currentColor; }
+      @keyframes lampBlink { from { opacity: .3; } to { opacity: 1; } }
+      body.fever .lamp, body.awakened .lamp, body.reach .lamp { animation-duration: .26s; }
+
+      /* gold concentration rays over the sky */
+      .rays-frame { position: absolute; z-index: 1; left: 50%; top: 42%;
+        width: 920px; height: 920px; pointer-events: none; opacity: 0;
+        transition: opacity .5s ease;
+        background: repeating-conic-gradient(from 0deg, rgba(255,214,80,.4) 0deg 7deg, transparent 7deg 16deg);
+        -webkit-mask: radial-gradient(circle, #000 0 36%, transparent 66%);
+        mask: radial-gradient(circle, #000 0 36%, transparent 66%);
+        animation: raysSpin 26s linear infinite; }
+      body.fever .rays-frame { opacity: .28; }
+      body.awakened .rays-frame, body.reach .rays-frame { opacity: .55; }
+      @keyframes raysSpin {
+        from { transform: translate(-50%, -50%) rotate(0deg); }
+        to   { transform: translate(-50%, -50%) rotate(360deg); } }
+
+      /* reach: screen edges burn red, lightning cracks */
+      .reach-veil { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
+        box-shadow: inset 0 0 130px rgba(255,25,45,.85), inset 0 0 42px rgba(255,60,60,.7);
+        transition: opacity .4s ease; }
+      body.reach .reach-veil { animation: veilPulse .55s steps(2) infinite alternate; }
+      @keyframes veilPulse { from { opacity: .5; } to { opacity: .95; } }
+      .bolts { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+      .bolt { position: absolute; top: 0; width: 36px; height: 48dvh;
+        background: linear-gradient(#fffbe0, #ffe066);
+        clip-path: polygon(55% 0, 100% 0, 62% 42%, 92% 42%, 30% 100%, 45% 55%, 12% 55%);
+        filter: drop-shadow(0 0 9px #ffe066);
+        animation: boltFlash .24s steps(2) both; }
+      @keyframes boltFlash { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+
+      /* hold balls: white -> blue -> green -> red -> rainbow */
+      .hold { position: absolute; z-index: 7; left: 14px;
+        bottom: calc(54px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display: flex; align-items: center; gap: 6px; pointer-events: none;
+        background: rgba(20,24,60,.55); border: 2px solid rgba(255,255,255,.55);
+        padding: 5px 9px; transition: opacity .4s ease; }
+      body.ask .hold { opacity: 0; }
+      .hold-label { font-size: 11px; font-weight: 900; color: #fff; letter-spacing: .16em; }
+      .ball { width: 20px; height: 20px; border-radius: 50%; flex: none;
+        border: 2px solid rgba(255,255,255,.9);
+        background: radial-gradient(circle at 35% 30%, #ffffff, #dfe6ea 60%, #aebbc2); }
+      .ball.lv1 { background: radial-gradient(circle at 35% 30%, #cfeaff, #4d9de0 62%, #2563a8); }
+      .ball.lv2 { background: radial-gradient(circle at 35% 30%, #dcffd8, #57bd72 62%, #2e7d46); }
+      .ball.lv3 { background: radial-gradient(circle at 35% 30%, #ffd9d9, #ff3d5e 62%, #a4133c);
+        box-shadow: 0 0 12px rgba(255,61,94,.95); }
+      .ball.lv4 { background: conic-gradient(#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff,#ff5f8f);
+        box-shadow: 0 0 16px rgba(255,224,102,1);
+        animation: ballSpin 1.1s linear infinite; }
+      @keyframes ballSpin { to { transform: rotate(360deg); } }
+      .ball.pop { animation: ballPop .42s steps(4) both; }
+      @keyframes ballPop { 0% { transform: scale(1); } 45% { transform: scale(1.5); } 100% { transform: scale(1); } }
+
+      /* full-screen cut-in: awakening / reach / jackpot */
+      .cutin { position: fixed; inset: 0; z-index: 18; pointer-events: none;
+        display: flex; align-items: center; justify-content: center; opacity: 0; }
+      .cutin.show { opacity: 1; }
+      .cutin-rays { position: absolute; left: 50%; top: 50%; width: 165vmax; height: 165vmax;
+        background: repeating-conic-gradient(from 0deg, rgba(255,214,80,.42) 0deg 7deg, transparent 7deg 16deg);
+        -webkit-mask: radial-gradient(circle, #000 0 36%, transparent 66%);
+        mask: radial-gradient(circle, #000 0 36%, transparent 66%);
+        animation: raysSpin 13s linear infinite; }
+      .cutin.red .cutin-rays {
+        background: repeating-conic-gradient(from 0deg, rgba(255,70,70,.45) 0deg 7deg, transparent 7deg 16deg); }
+      .cutin-text { position: relative; margin: 0; white-space: nowrap;
+        font-size: clamp(46px, 12.5vw, 100px); font-weight: 900; letter-spacing: .04em; line-height: 1.15;
+        background: linear-gradient(180deg, #fff7c0, #ffe066 35%, #ffb84d 62%, #ff8a3d);
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+        filter: drop-shadow(4px 4px 0 #8f2c47) drop-shadow(9px 9px 0 rgba(60,20,70,.5)); }
+      .cutin.red .cutin-text {
+        background: linear-gradient(180deg, #ffe3e3, #ff8a8a 35%, #ff3d5e 62%, #c40f3d);
+        -webkit-background-clip: text; background-clip: text; }
+      .cutin.rainbow .cutin-text {
+        background: linear-gradient(90deg,#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff,#ff5f8f);
+        background-size: 220% 100%;
+        -webkit-background-clip: text; background-clip: text;
+        animation: rainbowSlide 1s linear infinite; }
+      .cutin.show .cutin-text { animation: cutinIn .45s steps(6) both; }
+      .cutin.show.rainbow .cutin-text { animation: cutinIn .45s steps(6) both, rainbowSlide 1s linear infinite; }
+      @keyframes cutinIn {
+        0% { transform: scale(.25) rotate(-7deg); }
+        55% { transform: scale(1.16) rotate(2deg); }
+        100% { transform: scale(1) rotate(-2deg); } }
+
+      /* 7-7-7 slot digits */
+      .slot { position: fixed; inset: 0; z-index: 17; pointer-events: none;
+        display: none; flex-direction: column; align-items: center; justify-content: center; }
+      .slot.show { display: flex; }
+      .slot-boxes { display: flex; gap: 10px; }
+      .slot-boxes span { width: clamp(58px, 17vw, 84px); height: clamp(74px, 21vw, 104px);
+        display: flex; align-items: center; justify-content: center;
+        font-size: clamp(48px, 14vw, 72px); font-weight: 900; color: #fff;
+        font-variant-numeric: tabular-nums;
+        background: linear-gradient(180deg, #3a2a6e, #241a4d);
+        border: 4px solid #ffe066;
+        box-shadow: 0 0 22px rgba(255,224,102,.85), 6px 6px 0 rgba(0,0,0,.35); }
+      .slot.gold .slot-boxes span { color: #ffe066;
+        background: linear-gradient(180deg, #8f2c47, #5e1a30); }
+      .slot p { margin: 14px 0 0; font-size: clamp(24px, 7vw, 38px); font-weight: 900;
+        letter-spacing: .08em; color: #ffe066; text-shadow: 3px 3px 0 #8f2c47; }
+
+      .tap-word { text-shadow: 3px 3px 0 rgba(143,44,71,.95), -2px -2px 0 rgba(255,255,255,.45),
+        0 0 20px rgba(255,224,102,.95); }
       .flash { position: fixed; inset: 0; z-index: 15; pointer-events: none;
         background: radial-gradient(circle at 50% 42%, rgba(255,246,200,.95), rgba(255,255,255,.55) 55%, rgba(255,255,255,0) 78%);
         opacity: 0; }
@@ -529,6 +652,10 @@
       .rarity-badge.r-UR { background: linear-gradient(90deg,#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff);
         background-size: 220% 100%; animation: rainbowSlide 1s linear infinite;
         text-shadow: 1px 1px 0 rgba(60,20,70,.8); }
+      .rarity-badge.r-神 { background: conic-gradient(#ff5f8f,#ffb84d,#ffe066,#7ed492,#6ec6f5,#b18cff,#ff5f8f);
+        border-color: #ffe066; color: #fff; font-size: clamp(22px,6.5vw,30px);
+        text-shadow: 2px 2px 0 rgba(60,20,70,.9);
+        box-shadow: 0 0 18px rgba(255,224,102,.95), 3px 3px 0 rgba(0,30,45,.35); }
       .result .prize { margin-top: 8px; }
       .result .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
       .result .btn-row .result-again { margin-top: 0; }
@@ -550,6 +677,11 @@
         body.future .aim, body.ask .aim { animation: none !important; }
         .frame.shake, .frame.zoomPulse, .flash.go, .dopa-word, .mega.pop { animation: none !important; }
         .flash { display: none; }
+        .cutin-rays, .rays-frame { display: none; }
+        .cutin.show .cutin-text, .cutin.show.rainbow .cutin-text { animation: none !important; }
+        .lamp { animation: none !important; opacity: .85; }
+        body.reach .reach-veil { animation: none; opacity: .6; }
+        .ball.lv4, .ball.pop, .trust-row.hot b, .bolt { animation: none !important; }
       }
     </style>
   </head>
@@ -559,12 +691,29 @@
 
     <div class="frame" id="frame">
       <canvas id="scene" aria-label="小さなカッパが青空の下、四季の中を猛スピードで駆け抜けるドット絵"></canvas>
+      <div class="rays-frame" aria-hidden="true"></div>
       <div class="sparkles" id="sparkles" aria-hidden="true"></div>
+      <div class="reach-veil" aria-hidden="true"></div>
+      <div class="bolts" id="bolts" aria-hidden="true"></div>
       <div class="dopa-words" id="dopaWords" aria-hidden="true"></div>
-      <div class="gauge" id="gauge" aria-hidden="true">
-        <span class="g-label" id="gaugeLabel">ドパゲージ</span>
-        <span class="g-track"><span class="g-fill" id="gaugeFill"></span></span>
-        <span class="g-combo" id="combo">0コンボ</span>
+      <div class="lights" id="lights" aria-hidden="true"></div>
+      <div class="gauges" aria-hidden="true">
+        <div class="gauge" id="gauge">
+          <span class="g-label" id="gaugeLabel">ドパゲージ</span>
+          <span class="g-track"><span class="g-fill" id="gaugeFill"></span></span>
+          <span class="g-combo" id="combo">0コンボ</span>
+        </div>
+        <div class="gauge extra" id="awakenGauge">
+          <span class="g-label" id="awakenLabel">覚醒ゲージ</span>
+          <span class="g-track"><span class="g-fill" id="awakenFill"></span></span>
+          <span class="g-combo" id="awakenPct">0%</span>
+        </div>
+        <div class="gauge extra">
+          <span class="g-label">期待度</span>
+          <span class="g-track"><span class="g-fill" id="expectFill"></span></span>
+          <span class="g-combo" id="expectPct">8%</span>
+        </div>
+        <div class="trust-row" id="trustRow">信頼度：<b id="trustText">通常</b></div>
       </div>
 
       <div class="hud">
@@ -573,7 +722,11 @@
       </div>
 
       <button class="again" id="againBtn" type="button">もう一度</button>
-      <p class="hint">タップでスキップ</p>
+      <p class="hint">タップ連打で覚醒！</p>
+      <div class="hold" aria-hidden="true">
+        <span class="hold-label">保留</span>
+        <span class="ball lv0"></span><span class="ball lv0"></span><span class="ball lv0"></span><span class="ball lv0"></span>
+      </div>
 
       <div class="sky-message" aria-live="polite">
         <h1 class="congrats"><span>かりん！</span><span>10,000日おめでとうな！</span></h1>
@@ -601,7 +754,7 @@
     <!-- roulette -->
     <div class="roulette" id="roulette" role="dialog" aria-label="ご褒美ルーレット">
       <p class="roulette-title">ご褒美ルーレット</p>
-      <p class="tease" id="tease">SSR確定！？　何が出るかな</p>
+      <p class="tease" id="tease">激アツ！？　何が出るかな</p>
       <div class="wheel-wrap">
         <div class="wheel-glow"></div>
         <div class="wheel" id="wheel"></div>
@@ -609,15 +762,24 @@
         <div class="pointer"></div>
       </div>
       <div class="result" id="result">
-        <p class="kakutei">確定！！</p>
+        <p class="kakutei" id="kakutei">確定！！</p>
         <p style="margin:0"><span class="rarity-badge r-SSR" id="rarityBadge">SSR</span></p>
-        <p class="prize" id="prizeText">ビアードパパ<span class="sub">1ヶ月食べ放題</span></p>
+        <p class="prize" id="prizeText">ビアードパパ<span class="sub">食べ放題1年</span></p>
         <p class="detail">詳細は旦那まで！</p>
         <div class="btn-row">
           <button class="respin-btn" id="respinBtn" type="button">もう一回まわす</button>
           <button class="result-again" id="resultAgainBtn" type="button">最初から</button>
         </div>
       </div>
+    </div>
+
+    <div class="slot" id="slot" aria-hidden="true">
+      <div class="slot-boxes"><span id="slotD1">7</span><span id="slotD2">7</span><span id="slotD3">7</span></div>
+      <p>7・7・7　ゾロ目！！</p>
+    </div>
+    <div class="cutin" id="cutin" aria-hidden="true">
+      <div class="cutin-rays"></div>
+      <p class="cutin-text" id="cutinText">覚醒！</p>
     </div>
 
     <script>
@@ -654,6 +816,23 @@
         var rarityBadge = document.getElementById('rarityBadge');
         var prizeText = document.getElementById('prizeText');
         var respinBtn = document.getElementById('respinBtn');
+        var awakenGauge = document.getElementById('awakenGauge');
+        var awakenFill = document.getElementById('awakenFill');
+        var awakenLabel = document.getElementById('awakenLabel');
+        var awakenPct = document.getElementById('awakenPct');
+        var expectFill = document.getElementById('expectFill');
+        var expectPct = document.getElementById('expectPct');
+        var trustRow = document.getElementById('trustRow');
+        var trustText = document.getElementById('trustText');
+        var cutinEl = document.getElementById('cutin');
+        var cutinText = document.getElementById('cutinText');
+        var slotEl = document.getElementById('slot');
+        var slotDigits = [document.getElementById('slotD1'), document.getElementById('slotD2'),
+                          document.getElementById('slotD3')];
+        var boltsEl = document.getElementById('bolts');
+        var lightsEl = document.getElementById('lights');
+        var ballEls = document.querySelectorAll('.ball');
+        var kakuteiEl = document.getElementById('kakutei');
         var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         /* ================= pixel canvas ================= */
@@ -1009,8 +1188,9 @@
           }
         })();
 
-        var WORDS = ['激レア！', 'SSR！', '大当たり！', '確定！', 'フィーバー！', 'ドパドパ！',
-          'キラキラ！', '神引き！', 'やばい！', 'すごい！', '10,000日！', 'UR級！', '爆速！', '天井突破！'];
+        var WORDS = ['激レア！', 'SSR！', 'UR！', '大当たり！', '確定！', 'フィーバー！', 'ドパドパ！',
+          '脳汁！', '激熱！', '当確！', '覚醒！', '神引き！', '保留虹！', '金色！', 'キラキラ！',
+          'やばい！', '10,000日！', '爆速！', '天井突破！', '脳汁ドバドバ！'];
         var WORD_COLORS = ['#ff5f8f', '#ffb84d', '#ffe066', '#7ed492', '#6ec6f5', '#b18cff', '#ffffff'];
         function spawnWord(text, big, container) {
           if (reduced) return;
@@ -1019,7 +1199,7 @@
           var w = document.createElement('span');
           w.className = 'dopa-word';
           w.textContent = text;
-          w.style.left = (3 + Math.random() * (big ? 36 : 48)) + '%';
+          w.style.left = (3 + Math.random() * (big ? 28 : 48)) + '%';
           w.style.top = (35 + Math.random() * 7) + '%';
           w.style.fontSize = (big ? 30 + Math.random() * 14 : 17 + Math.random() * 13) + 'px';
           w.style.color = WORD_COLORS[Math.floor(Math.random() * WORD_COLORS.length)];
@@ -1040,6 +1220,165 @@
           frame.classList.add('shake');
           setTimeout(function () { frame.classList.remove('shake'); }, 560);
         }
+
+        /* ================= pachinko layer ================= */
+        var awaken = 0, awakened = false;
+        var tapStreak = 0, lastTapAt = 0;
+        var expectVal = 8, expectShown = -1;
+        var reachDone = false;
+        var holdLevels = [-1, -1, -1, -1];
+        var cutinTimer = 0, slotFlip = 0, slotTimers = [];
+        var nextBoltAt = 0;
+
+        function showCutin(text, cls, dur) {
+          cutinText.textContent = text;
+          cutinEl.className = 'cutin show' + (cls ? ' ' + cls : '');
+          cutinText.style.animation = 'none';
+          void cutinText.offsetWidth;
+          cutinText.style.animation = '';
+          clearTimeout(cutinTimer);
+          cutinTimer = setTimeout(function () { cutinEl.className = 'cutin'; }, dur || 1200);
+        }
+        function showSlot777() {
+          slotTimers.forEach(clearTimeout); slotTimers = [];
+          clearInterval(slotFlip);
+          slotEl.classList.add('show');
+          slotEl.classList.remove('gold');
+          if (reduced) {
+            slotDigits.forEach(function (d) { d.textContent = '7'; });
+            slotEl.classList.add('gold');
+            slotTimers.push(setTimeout(function () { slotEl.classList.remove('show'); }, 1400));
+            return;
+          }
+          slotFlip = setInterval(function () {
+            slotDigits.forEach(function (d) { d.textContent = Math.floor(Math.random() * 10); });
+          }, 70);
+          slotTimers.push(setTimeout(function () {
+            clearInterval(slotFlip);
+            slotDigits.forEach(function (d) { d.textContent = '7'; });
+            slotEl.classList.add('gold');
+            doFlash(); shakeFrame();
+            if (navigator.vibrate) navigator.vibrate([40, 50, 120]);
+          }, 850));
+          slotTimers.push(setTimeout(function () { slotEl.classList.remove('show'); }, 2100));
+        }
+        function updateAwakenUI() {
+          if (awakened) return;
+          awakenFill.style.width = awaken.toFixed(0) + '%';
+          awakenPct.textContent = Math.round(awaken) + '%';
+        }
+        function tapAwaken() {
+          var now = performance.now();
+          if (now - lastTapAt > 1100) tapStreak = 0;
+          lastTapAt = now;
+          tapStreak++;
+          if (navigator.vibrate) navigator.vibrate(12);
+          var excl = 1 + Math.min(4, Math.floor(tapStreak / 4));
+          if (!reduced) {
+            var host = roulette.classList.contains('show') ? roulette : dopaWordsEl;
+            if (host.children.length <= 10) {
+              var w = document.createElement('span');
+              w.className = 'dopa-word tap-word';
+              w.textContent = '覚醒' + '！'.repeat(excl);
+              var size = Math.min(34 + tapStreak * 6, 88,
+                Math.floor(window.innerWidth * 0.92 / (2 + excl)));
+              w.style.left = (8 + Math.random() * 34) + '%';
+              w.style.top = (30 + Math.random() * 16) + '%';
+              w.style.fontSize = size + 'px';
+              w.style.color = '#ffe066';
+              w.style.setProperty('--rot', ((Math.random() - 0.5) * 16) + 'deg');
+              host.appendChild(w);
+              setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 1150);
+            }
+          }
+          if (tapStreak % 3 === 0) doFlash();
+          if (tapStreak % 6 === 0) shakeFrame();
+          if (awakened) {
+            if (tapStreak % 12 === 0) celebrate(20);
+            return;
+          }
+          awaken = Math.min(100, awaken + 9 + Math.min(tapStreak, 10) * 0.7);
+          updateAwakenUI();
+          if (state === 'running' && runStart !== null) runStart -= 90;
+          if (awaken >= 100) {
+            awakened = true;
+            document.body.classList.add('awakened');
+            awakenGauge.classList.add('max');
+            awakenLabel.textContent = '覚醒MAX!!';
+            awakenPct.textContent = 'MAX';
+            showCutin('覚醒！！！', 'rainbow', 1500);
+            doFlash(); shakeFrame(); celebrate(85);
+            spawnWord('脳汁ドバドバ！', true);
+            if (state === 'running' && runStart !== null) runStart -= 500;
+            if (navigator.vibrate) navigator.vibrate([50, 60, 50, 60, 160]);
+          }
+          updateHold();
+        }
+        function updateHold() {
+          var P = frac * 12 + (awakened ? 4 : 0) + awaken / 25;
+          for (var i = 0; i < ballEls.length; i++) {
+            var lv = Math.floor((P - i * 2.2) / 2.2);
+            lv = Math.max(0, Math.min(4, lv));
+            if (!awakened && frac < 0.97) lv = Math.min(lv, 3);
+            if (lv !== holdLevels[i]) {
+              var promoted = holdLevels[i] >= 0 && lv > holdLevels[i];
+              holdLevels[i] = lv;
+              (function (ball, level, pop) {
+                ball.className = 'ball lv' + level + (pop ? ' pop' : '');
+                if (pop) setTimeout(function () { ball.classList.remove('pop'); }, 460);
+              })(ballEls[i], lv, promoted);
+              if (promoted && lv >= 2) spawnWord(lv >= 4 ? '保留虹！！' : '保留昇格！', lv >= 3);
+            }
+          }
+        }
+        function updateExpect(dt) {
+          var target = 8;
+          if (state === 'running') target = 10 + frac * 58 + (awakened ? 18 : 0) + (reachDone ? 18 : 0);
+          else if (state === 'spinning') target = 72;
+          else if (state !== 'idle') target = 100;
+          expectVal += (target - expectVal) * Math.min(1, dt * 1.8);
+          if (state === 'running' || state === 'spinning') {
+            expectVal += (Math.random() - 0.5) * 30 * dt * (state === 'spinning' ? 2.2 : 1);
+          }
+          expectVal = Math.max(1, Math.min(100, expectVal));
+          var shown = Math.round(expectVal);
+          if (shown !== expectShown) {
+            expectShown = shown;
+            expectFill.style.width = shown + '%';
+            expectPct.textContent = shown + '%';
+            trustText.textContent = shown >= 97 ? '当確！！！' : shown >= 82 ? '超激アツ！！' :
+              shown >= 62 ? '激アツ！' : shown >= 42 ? '熱い！' : shown >= 24 ? 'ちょっと熱い' : '通常';
+            trustRow.classList.toggle('hot', shown >= 62);
+          }
+        }
+        function spawnBolt() {
+          if (reduced) return;
+          var b = document.createElement('span');
+          b.className = 'bolt';
+          b.style.left = (4 + Math.random() * 86) + '%';
+          b.style.transform = 'scaleX(' + (Math.random() > 0.5 ? 1 : -1) + ')';
+          boltsEl.appendChild(b);
+          setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 280);
+        }
+        function buildLights() {
+          lightsEl.innerHTML = '';
+          var w = frame.clientWidth, h = frame.clientHeight, step = 38;
+          var colors = ['#ff5f8f', '#ffb84d', '#ffe066', '#7ed492', '#6ec6f5', '#b18cff'];
+          var pts = [], x, y;
+          for (x = step / 2; x < w; x += step) { pts.push([x, 7]); pts.push([x, h - 7]); }
+          for (y = step * 1.5; y < h - step / 2; y += step) { pts.push([7, y]); pts.push([w - 7, y]); }
+          pts.forEach(function (pt, i) {
+            var lamp = document.createElement('span');
+            lamp.className = 'lamp';
+            lamp.style.left = pt[0] + 'px';
+            lamp.style.top = pt[1] + 'px';
+            lamp.style.background = colors[i % colors.length];
+            lamp.style.color = colors[i % colors.length];
+            lamp.style.animationDelay = (i % 2) * 0.27 + 's';
+            lightsEl.appendChild(lamp);
+          });
+        }
+        window.addEventListener('resize', buildLights);
 
         /* mega counter: 10,000 -> ... -> 2,000,000,000,000 */
         var MEGA_STEPS = [
@@ -1066,7 +1405,7 @@
               if (step[1]) spawnWord(step[1], i >= 7);
               if (i === MEGA_STEPS.length - 1) {
                 doFlash(); shakeFrame(); celebrate(46);
-                spawnWord('目指せ2兆日！', true);
+                showCutin('2兆日！！！', 'rainbow', 1300);
                 if (navigator.vibrate) navigator.vibrate([50, 60, 50, 60, 140]);
               }
             }, 240 * i));
@@ -1338,6 +1677,13 @@
             if (sp.kind === 'coin') {
               ctx.fillStyle = '#ffd94d'; ctx.fillRect(sx3, sy3, 3, 3);
               ctx.fillStyle = '#a97c1e'; ctx.fillRect(sx3 + 1, sy3 + 1, 1, 1);
+            } else if (sp.kind === 'gem') {
+              ctx.fillStyle = sp.color;
+              ctx.fillRect(sx3 + 1, sy3, 2, 1);
+              ctx.fillRect(sx3, sy3 + 1, 4, 2);
+              ctx.fillRect(sx3 + 1, sy3 + 3, 2, 1);
+              ctx.fillStyle = 'rgba(255,255,255,.9)';
+              ctx.fillRect(sx3 + 1, sy3 + 1, 1, 1);
             } else if (sp.kind === 'heart') {
               ctx.fillStyle = '#ff5f8f';
               ctx.fillRect(sx3, sy3, 2, 2); ctx.fillRect(sx3 + 3, sy3, 2, 2);
@@ -1433,16 +1779,16 @@
 
         /* ================= roulette ================= */
         var GIFTS = [
-          { label: '5億円', prize: '5億円', sub: '現金でドーン！', rarity: 'UR', weight: 3, color: '#ff5f8f' },
-          { label: '花束', prize: '花束', sub: 'どっさり', rarity: 'N', weight: 9, color: '#f2789a' },
-          { label: 'ビアードパパ', prize: 'ビアードパパ', sub: '1ヶ月食べ放題', rarity: 'SR', weight: 13, color: '#d9a441' },
-          { label: '駄菓子164袋', prize: '駄菓子164袋', sub: '大人買い', rarity: 'N', weight: 12, color: '#f2a65a' },
-          { label: '世界一周旅行', prize: '世界一周旅行', sub: 'ファーストクラスで', rarity: 'SSR', weight: 6, color: '#5b8def' },
-          { label: 'カッパぬいぐるみ', prize: 'カッパのぬいぐるみ', sub: '相棒が増える', rarity: 'R', weight: 14, color: '#57bd72' },
-          { label: 'スタバ1年分', prize: 'スタバ', sub: '1年分飲み放題', rarity: 'SR', weight: 11, color: '#2e8b6e' },
-          { label: '千疋屋のゼリー', prize: '千疋屋のゼリー', sub: '詰め合わせ', rarity: 'R', weight: 14, color: '#6ec6f5' },
-          { label: '2兆日分の幸運', prize: '2兆日分の幸運', sub: '一生分どころじゃない', rarity: 'SSR', weight: 6, color: '#9b5de5' },
-          { label: '肩もみ券100枚', prize: '旦那の肩もみ券', sub: '100枚', rarity: 'R', weight: 12, color: '#e2607e' }
+          { label: '5億円', prize: '5億円', sub: '現金でドーン！', rarity: 'UR', weight: 4, color: '#ff5f8f' },
+          { label: '金塊10kg', prize: '金塊10kg', sub: 'ずっしり純金', rarity: 'SSR', weight: 8, color: '#d9a441' },
+          { label: '世界一周', prize: '世界一周旅行', sub: 'ファーストクラスで', rarity: 'SSR', weight: 8, color: '#5b8def' },
+          { label: 'ビアードパパ1年', prize: 'ビアードパパ', sub: '食べ放題1年', rarity: 'SR', weight: 13, color: '#f2a65a' },
+          { label: '温泉旅館1ヶ月', prize: '高級温泉旅館', sub: '1ヶ月住み放題', rarity: 'SR', weight: 12, color: '#57bd72' },
+          { label: 'ダイヤモンド', prize: 'ダイヤモンド', sub: 'キラッキラの大粒', rarity: 'SSR', weight: 8, color: '#6ec6f5' },
+          { label: '2兆日分の幸運', prize: '2兆日分の幸運', sub: '一生分どころじゃない', rarity: '神', weight: 3, color: '#9b5de5' },
+          { label: '一生家事担当', prize: '旦那が一生家事担当', sub: '家事、全部やります', rarity: 'SR', weight: 14, color: '#e2607e' },
+          { label: '宝くじ1等確定券', prize: '宝くじ1等確定券', sub: '当選確定！？', rarity: 'UR', weight: 5, color: '#ffb84d' },
+          { label: '宇宙旅行', prize: '宇宙旅行', sub: '月まで行ってらっしゃい', rarity: '神', weight: 3, color: '#3d5a99' }
         ];
         function pickGift() {
           var total = 0, i;
@@ -1506,6 +1852,7 @@
           state = 'ask';
           finishMega();
           document.body.classList.add('ask');
+          showCutin('激レア確定！？', '', 900);
           spawnWord('SSR確定！？', true);
           if (navigator.vibrate) navigator.vibrate(30);
         }
@@ -1528,11 +1875,11 @@
           gaugeEl.classList.add('max');
           gaugeLabel.textContent = 'ドパゲージMAX!!';
           comboEl.textContent = '1,000コンボ';
+          document.body.classList.remove('reach');
           doFlash(); shakeFrame();
           celebrate(95);
-          spawnWord('確定！！', true);
-          setTimeout(function () { spawnWord('大当たり！！', true); }, 320);
-          setTimeout(function () { spawnWord('10,000日！！', true); }, 640);
+          showCutin('大当たり！！', 'rainbow', 1350);
+          setTimeout(function () { spawnWord('10,000日！！', true); }, 700);
           if (navigator.vibrate) navigator.vibrate([40, 60, 40, 60, 160]);
           later(goFuture, reduced ? 60 : PAUSE);
         }
@@ -1541,8 +1888,9 @@
           state = 'spinning';
           roulette.classList.add('show');
           roulette.classList.remove('won');
+          showCutin('激アツ！？', 'red', 800);
           teaseEl.classList.remove('hot');
-          teaseEl.textContent = 'SSR確定！？　何が出るかな';
+          teaseEl.textContent = '激アツ！？　何が出るかな';
           var giftIndex = pickGift();
           var gift = GIFTS[giftIndex];
           var targetMod = ((-giftIndex * SEG) % 360 + 360) % 360;
@@ -1571,9 +1919,9 @@
             wheel.style.transform = 'rotate(' + wheelRotation + 'deg)';
             var remain = totalDeg * (1 - eased);
             if (pr < 0.3) teaseEl.textContent = '回ってる回ってる！';
-            else if (pr < 0.62) teaseEl.textContent = '激レア来い来い…！';
+            else if (pr < 0.62) teaseEl.textContent = '保留虹！？　激アツ！';
             else if (remain > SEG * 1.6) teaseEl.textContent = 'あと少し…！';
-            else { teaseEl.textContent = 'あと1マス…！'; teaseEl.classList.add('hot'); }
+            else { teaseEl.textContent = 'あと1マス…！　押せ押せ！'; teaseEl.classList.add('hot'); }
             if (t - lastWordAt > 780 && pr < 0.85) {
               lastWordAt = t;
               spawnWord(WORDS[Math.floor(Math.random() * WORDS.length)], false, roulette);
@@ -1587,23 +1935,29 @@
         function win(gift) {
           if (state !== 'spinning') return;
           state = 'won';
+          kakuteiEl.textContent = gift.rarity === '神' ? '神引き！！' : '確定！！';
           rarityBadge.textContent = gift.rarity;
           rarityBadge.className = 'rarity-badge r-' + gift.rarity;
           prizeText.innerHTML = gift.prize + '<span class="sub">' + gift.sub + '</span>';
           teaseEl.classList.remove('hot');
-          teaseEl.textContent = gift.rarity === 'UR' ? 'UR！！！　激レア中の激レア！！' : '確定！！';
+          teaseEl.textContent = gift.rarity === '神' ? '神！！！　脳汁ドバドバ！！' :
+            gift.rarity === 'UR' ? 'UR！！！　激レア中の激レア！！' : '確定！！';
           roulette.classList.add('won');
-          var confetti = gift.rarity === 'UR' ? 170 : gift.rarity === 'SSR' ? 130 :
-                         gift.rarity === 'SR' ? 95 : 70;
+          showCutin(gift.rarity === '神' ? '神引き！！！' : gift.rarity + '確定！！',
+            (gift.rarity === '神' || gift.rarity === 'UR') ? 'rainbow' : '', 1200);
+          var confetti = gift.rarity === '神' ? 190 : gift.rarity === 'UR' ? 170 :
+                         gift.rarity === 'SSR' ? 130 : 95;
           celebrate(confetti);
           doFlash(); shakeFrame();
           spawnWord(gift.rarity + '！！', true, roulette);
-          if (gift.rarity === 'UR' || gift.rarity === 'SSR') spawnWord('神引き！！', true, roulette);
+          if (gift.rarity === '神' || gift.rarity === 'UR' || gift.rarity === 'SSR') {
+            spawnWord('脳汁ドバドバ！', true, roulette);
+          }
           if (navigator.vibrate) navigator.vibrate([60, 80, 60, 80, 200]);
         }
         function start() {
           clearTimers();
-          document.body.classList.remove('arrived', 'future', 'ask', 'fever');
+          document.body.classList.remove('arrived', 'future', 'ask', 'fever', 'awakened', 'reach');
           roulette.classList.remove('show', 'won');
           cancelAnimationFrame(spinRaf);
           wheelRotation = 0;
@@ -1614,6 +1968,16 @@
           gaugeLabel.textContent = 'ドパゲージ';
           comboEl.textContent = '0コンボ';
           comboShown = -1;
+          awaken = 0; awakened = false; tapStreak = 0;
+          expectVal = 8; expectShown = -1; reachDone = false;
+          holdLevels = [-1, -1, -1, -1];
+          awakenGauge.classList.remove('max');
+          awakenFill.style.width = '0%';
+          awakenLabel.textContent = '覚醒ゲージ';
+          awakenPct.textContent = '0%';
+          cutinEl.className = 'cutin';
+          slotEl.classList.remove('show', 'gold');
+          boltsEl.innerHTML = '';
           speedNorm = 0;
           milestonesHit = {};
           sparks = [];
@@ -1621,7 +1985,7 @@
           megaTimers.forEach(clearTimeout); megaTimers = [];
           megaEl.innerHTML = '10,000<span class="unit">日</span>';
           teaseEl.classList.remove('hot');
-          teaseEl.textContent = 'SSR確定！？　何が出るかな';
+          teaseEl.textContent = '激アツ！？　何が出るかな';
           countEl.classList.remove('pop');
           burst.innerHTML = '';
           frac = 0;
@@ -1674,11 +2038,32 @@
                 if (dispDay >= m[0] && !milestonesHit[m[0]]) {
                   milestonesHit[m[0]] = true;
                   spawnWord(m[1], true);
-                  if (m[0] === 7777) { doFlash(); celebrate(26); }
+                  if (m[0] === 7777) { showSlot777(); celebrate(26); }
+                  if (m[0] === 9999) showCutin('当確！！', '', 1000);
                 }
               });
               if (p >= 1) arrive();
             }
+          }
+
+          if (!awakened && awaken > 0) {
+            awaken = Math.max(0, awaken - 3.2 * dt);
+            updateAwakenUI();
+          }
+          updateExpect(dt);
+          updateHold();
+          if (state === 'running' && !reachDone && dispDay >= 9000) {
+            reachDone = true;
+            document.body.classList.add('reach');
+            showCutin('リーチ！', 'red', 1300);
+            spawnWord('激熱！', true);
+            shakeFrame();
+            if (navigator.vibrate) navigator.vibrate([40, 50, 40, 50, 120]);
+          }
+          if (document.body.classList.contains('reach') && animT >= nextBoltAt) {
+            nextBoltAt = animT + 480 + Math.random() * 650;
+            spawnBolt();
+            if (Math.random() > 0.65) doFlash();
           }
 
           var feverOn = !reduced && ((state === 'running' && speedNorm > 0.3) ||
@@ -1712,7 +2097,8 @@
             emitAcc += dt * (state === 'future' ? 14 : 5 + 46 * speedNorm);
             while (emitAcc >= 1) {
               emitAcc -= 1;
-              var kind = Math.random() > 0.72 ? 'coin' : 'star';
+              var kr = Math.random();
+              var kind = kr > 0.75 ? 'coin' : kr > 0.55 ? 'gem' : 'star';
               sparks.push({
                 kind: kind,
                 x: kappaX + 2 + Math.random() * 16,
@@ -1778,11 +2164,12 @@
           draw(dt);
         }
 
-        // Tap to skip ahead through the run; the gift button starts the roulette.
+        // Tap mashing charges the awakening gauge (and speeds the dash);
+        // after arrival, taps advance the scenes as before.
         document.addEventListener('click', function (e) {
           if (e.target === againBtn || e.target === resultAgainBtn || e.target === respinBtn) return;
           if (giftBtn.contains(e.target)) return;
-          if (state === 'running') { clearTimers(); arrive(); }
+          if (state === 'running' || state === 'ask' || state === 'spinning' || state === 'won') tapAwaken();
           else if (state === 'arrived') { clearTimers(); goFuture(); }
           else if (state === 'future') { clearTimers(); goAsk(); }
         });
@@ -1807,6 +2194,7 @@
 
         renderCounter();
         applySeason(0);
+        buildLights();
         requestAnimationFrame(loop);
         later(start, 450);
       })();
